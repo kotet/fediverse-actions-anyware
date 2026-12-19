@@ -8,6 +8,7 @@ import {
   setActiveAccount,
 } from "../core";
 import { getMessage, type MessageKey } from "../i18n";
+import { confirmAccountRemoval } from "./remove-account-dialog";
 
 const AUTH_STATE_KEYS: Record<AuthState, MessageKey> = {
   authenticated: "authStateAuthenticated",
@@ -217,7 +218,9 @@ function createAccountItem(
   removeButton.textContent = "✕";
   removeButton.title = getMessage("accountRemoveTitle");
   removeButton.addEventListener("click", () => {
-    void removeHomeAccount(account);
+    void confirmAccountRemoval(account).then(async (confirmed) => {
+      if (confirmed) await removeHomeAccount(account);
+    });
   });
 
   item.append(radio, body, removeButton);
@@ -271,6 +274,10 @@ function createAuthenticateButton(
     showNotice("", false);
     void createHomeAccount(account)
       .authenticate()
+      // Firefox for Android leaves the popup covering the authorization page.
+      .then(() => {
+        window.close();
+      })
       .catch((error: unknown) => {
         // Only the sentence is localized: what comes back names the operation and
         // the HTTP status, which has no translation to show in its place.

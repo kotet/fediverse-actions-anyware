@@ -58,11 +58,13 @@ const ACTION_KINDS: readonly PostActionKind[] = [
   "bookmark",
 ];
 
-function createPost(): ExtractedPost {
+function createPost(
+  postUrl = "https://example.test/@user/1",
+): ExtractedPost {
   const actionBar = document.createElement("div");
   document.body.append(actionBar);
   return {
-    postUrl: "https://example.test/@user/1",
+    postUrl,
     existingButtons: {},
     insertionTarget: actionBar,
   };
@@ -391,6 +393,91 @@ describe("ReplaceUnderlineButtonRenderMode", () => {
       expect(button.hasAttribute("data-faa-state")).toBe(false);
       expect(button.hasAttribute("data-faa-active")).toBe(false);
       expect(button.title).toBe("actionButtonHomeAccountTitle:favourite");
+    });
+
+    it("shows why an action failed outside the body, then takes it away", async () => {
+      const button = renderSingleAction(
+        createAction("favourite", {
+          ok: false,
+          error: { kind: "network", message: "boom" },
+        }),
+      );
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      const notices = document.querySelectorAll(".faa-failure-notice");
+      expect(notices).toHaveLength(1);
+      expect(notices[0]!.textContent).toBe("actionErrorNetwork:favourite");
+      expect(notices[0]!.parentElement).toBe(document.documentElement);
+
+      await vi.advanceTimersByTimeAsync(FAILURE_DISPLAY_MS);
+      expect(document.querySelector(".faa-failure-notice")).toBeNull();
+    });
+
+    it("takes the failure notice away when an action is tried again", async () => {
+      const action = createAction("favourite");
+      action.onClick.mockResolvedValueOnce({
+        ok: false,
+        error: { kind: "network", message: "boom" },
+      });
+      const button = renderSingleAction(action);
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelector(".faa-failure-notice")).not.toBeNull();
+
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelector(".faa-failure-notice")).toBeNull();
+    });
+
+    it("keeps the failure notice when a different button is pressed", async () => {
+      const mode = new ReplaceUnderlineButtonRenderMode(
+        new FakeActionButtonReplacer(),
+      );
+      const post = createPost();
+      const otherPost = createPost("https://example.test/@user/2");
+      mode.render(post, [
+        createAction("favourite", {
+          ok: false,
+          error: { kind: "network", message: "boom" },
+        }),
+        createAction("bookmark"),
+      ]);
+      mode.render(otherPost, [createAction("favourite")]);
+      const [favourite, bookmark] = buttonsIn(post);
+      favourite!.click();
+      await vi.advanceTimersByTimeAsync(0);
+
+      for (const other of [bookmark!, buttonsIn(otherPost)[0]!]) {
+        other.click();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(document.querySelector(".faa-failure-notice")?.textContent).toBe(
+          "actionErrorNetwork:favourite",
+        );
+      }
+
+      await vi.advanceTimersByTimeAsync(FAILURE_DISPLAY_MS);
+      expect(document.querySelector(".faa-failure-notice")).toBeNull();
+    });
+
+    it("takes the failure notice away when the action is tried again after a re-render", async () => {
+      const mode = new ReplaceUnderlineButtonRenderMode(
+        new FakeActionButtonReplacer(),
+      );
+      const post = createPost();
+      const action = createAction("favourite");
+      action.onClick.mockResolvedValueOnce({
+        ok: false,
+        error: { kind: "network", message: "boom" },
+      });
+      mode.render(post, [action]);
+      buttonsIn(post)[0]!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      mode.render(post, [action]);
+      expect(document.querySelector(".faa-failure-notice")).not.toBeNull();
+
+      buttonsIn(post)[0]!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelector(".faa-failure-notice")).toBeNull();
     });
 
     it("stays active once the failure display ends, for a failure after becoming active", async () => {

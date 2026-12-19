@@ -109,3 +109,30 @@
   background-size: 5px 2px !important;
   animation: none !important;
 }
+
+/*
+ * Says why an action failed, for touch screens, which cannot show the button's
+ * title. `all` drops whatever the host page's rules would apply to the element.
+ */
+.faa-failure-notice {
+  all: initial !important;
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  left: 50% !important;
+  /* Clears the navigation bar Mastodon keeps at the bottom of narrow screens. */
+  bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  box-sizing: border-box !important;
+  width: max-content !important;
+  max-width: min(480px, calc(100vw - 32px)) !important;
+  padding: 12px 16px !important;
+  border-left: 4px solid #e05252 !important;
+  border-radius: 4px !important;
+  background: #2b2b33 !important;
+  color: #fff !important;
+  font: 14px/1.5 sans-serif !important;
+  overflow-wrap: anywhere !important;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 40%) !important;
+  /* Never takes a tap meant for the page below it. */
+  pointer-events: none !important;
+}

@@ -128,10 +128,27 @@ MCP から観測できるのは次の3経路だけ。**確認したいことを�
 
 コードを修正したら手順 2 に戻る。Firefox を再起動する必要はなく、手順 3 の再インストールだけで変更が反映される。
 
+## Android での動作確認
+
+開発コンテナに Android エミュレーターと Firefox for Android が入っている。ホストで KVM が使えることが前提。
+
+1. `scripts/start-android-emulator.sh` でエミュレーターを起動する。終わると、画面を見て操作するためのページの URL が `Screen:` に続けて表示される。**エージェントが起動した場合は、この URL をすぐユーザーに伝える。** 起動済みのときに実行し直すと、同じ URL がもう一度表示される。
+2. 初回だけ、エミュレーター内の Firefox の設定で「USB 経由のリモートデバッグ」を有効にする。
+3. 拡張機能を一時的にインストールする。
+
+   ```sh
+   make build
+   npx web-ext run -t firefox-android --source-dir dist --adb-device emulator-5554 --firefox-apk org.mozilla.firefox
+   ```
+
+表示ページ（`scripts/view-android-emulator.mjs`）では、クリックがタップ、ドラッグがスワイプになる。文字は Android の画面上のキーボードで入力する。ログイン画面も含めて画面がそのまま見えるので、URL は共有しない。開けないときは、VS Code の「ポート」で `8787` を転送する。
+
+終了するときは `adb -s emulator-5554 emu kill` を実行する。表示ページも少し後に自動で終了する。
+
 ## Firefox MV3 向けの注意点
 
 - `browser_specific_settings.gecko.data_collection_permissions` は新規の拡張機能では必須で、無いと AMO への提出がブロックされる。外部へ送るデータを変えたときは、申告の値も見直すこと。
 - `gecko.strict_min_version` は `140.0`。組み込みの同意画面が 140 以降でしか使えないため。
-- デスクトップ専用なので `gecko_android` は持たない。そのため `web-ext lint` に `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION` の警告が1件出るが、想定どおり。
+- `gecko_android.strict_min_version` は `142.0`。Android 版で組み込みの同意画面が使えるのが 142 以降のため。このキーがあると AMO は Android 向けにも掲載する。
 
 詳細は [Firefox MV3 ドキュメント](https://mzl.la/4r6SF1L) を参照。

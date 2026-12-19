@@ -5,8 +5,8 @@ Test account
 - Two-factor authentication is disabled.
 
 How to test
-1. Open the extension popup from the toolbar, press "Add Account", keep
-   "Mastodon" as the type, enter "mastodon.kotet.jp" as the instance and press
+1. Open the extension popup from the toolbar (on Android: menu > Extensions),
+   press "Add Account", keep "Mastodon" as the type, enter "mastodon.kotet.jp" as the instance and press
    "Add". A tab opens on mastodon.kotet.jp; sign in with the account above and
    authorize the app. "Account successfully added." is shown, and the account
    appears in the popup as "mastodon / Authenticated".
@@ -28,9 +28,8 @@ How to test
    signed-in account.
 
 Why content_scripts.matches is <all_urls>
-Mastodon is run on thousands of independently operated instances, and the
-extension is meant to work on any of them, so the set of sites cannot be listed
-in advance.
+Mastodon runs on thousands of independent instances, and the extension is meant
+to work on any of them, so the sites cannot be listed in advance.
 
 Data handling
 The extension sends data only to the Mastodon instance the user registers as
@@ -40,7 +39,7 @@ This is declared in data_collection_permissions as the required types
 - authenticationInfo: registering an account runs the OAuth flow against that
   instance (app registration, authorization code exchange, and a credentials
   check). The password is entered on the instance's own page and is never seen
-  by the extension. The resulting access token is stored in
+  by the extension. The access token is stored in
   browser.storage.local and is sent only to the instance that issued it.
   Signing out deletes the token; removing the account deletes all stored
   credentials.

@@ -8,8 +8,8 @@ Found a post on another instance and want to favourite it? Normally you would ha
 
 ## Usage
 
-1. Open the popup from the toolbar icon and register your Mastodon account (your "home account"). You sign in on your own instance's page, so the extension never sees your password.
-2. Open a post on a Mastodon instance you are not signed in to. Its reply, boost, favourite and bookmark buttons are replaced with copies marked by a thin underline, and the star in the toolbar icon turns gold.
+1. Open the popup from the toolbar icon (on Android, from Extensions in the Firefox menu) and register your Mastodon account (your "home account"). You sign in on your own instance's page, so the extension never sees your password.
+2. Open a post on a Mastodon instance you are not signed in to. Its reply, boost, favourite and bookmark buttons are replaced with copies marked by a thin underline, and on desktop the star in the toolbar icon turns gold.
 3. Press a replaced button, and the action runs on your home instance. Press it again to undo.
 4. Reply opens the same post on your home instance in a new tab, where you write the reply.
 
@@ -20,7 +20,7 @@ The underline on a button shows its state.
 | Thin solid line | Not run yet (marks a button that acts through your home account) |
 | Moving dashes | Running |
 | Thick purple line | Favourited, boosted or bookmarked |
-| Dots | Failed (hover over the button to see why) |
+| Dots | Failed (the reason appears at the bottom of the screen) |
 
 ## Works on
 
@@ -28,12 +28,11 @@ The underline on a button shows its state.
 - The public pages Mastodon 3.x shows to visitors who are not signed in (post pages, account pages, the public timeline and hashtag pages). These pages have no bookmark button to begin with, so bookmarking is not available there. The public timeline and hashtag pages have no reply button either
 - Several home accounts can be registered; the one selected in the popup is used
 - On pages of an instance you are signed in to, the extension adds nothing, because the page's own buttons already act as your account there
-- Firefox 140 or later for desktop
+- Firefox 140 or later for desktop, and Firefox 142 or later for Android
 
 Not supported yet:
 
 - Other fediverse software such as Misskey, and alternative Mastodon web interfaces
-- Firefox for Android
 - Settings (for example, choosing which buttons to replace)
 
 ## Data

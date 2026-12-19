@@ -34,6 +34,13 @@
   "authStateError": { "message": "Error" },
   "accountActivateTitle": { "message": "Set as active" },
   "accountRemoveTitle": { "message": "Remove" },
+  "accountRemoveConfirmMessage": {
+    "message": "Remove $ACCOUNT$?",
+    "placeholders": {
+      "account": { "content": "$1" }
+    }
+  },
+  "accountRemoveCancelButton": { "message": "Cancel" },
   "accountLoginButton": { "message": "Sign in" },
   "accountReauthenticateButton": { "message": "Sign in again" },
   "accountLogoutButton": { "message": "Sign out" },

@@ -5,5 +5,11 @@
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
 	// "image": "mcr.microsoft.com/devcontainers/typescript-node:4-24-trixie"
 	"dockerFile": "Dockerfile",
-	"containerUser": "vscode"
+	"containerUser": "vscode",
+	"runArgs": [
+		// The Android emulator needs KVM. The container does not start on a host without it.
+		"--device=/dev/kvm"
+	],
+	// The device node belongs to root when the container starts.
+	"postStartCommand": "sudo chown vscode /dev/kvm"
 }
