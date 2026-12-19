@@ -13,7 +13,11 @@ import {
   type HomeAccount,
   type PageAdapter,
 } from "../core";
-import { MastodonPageAdapter, MastodonV3PublicLayoutPageAdapter } from "../page-adapters";
+import {
+  MastodonPageAdapter,
+  MastodonV3PublicLayoutPageAdapter,
+  MisskeyPageAdapter,
+} from "../page-adapters";
 
 /**
  * Content script orchestration.
@@ -44,13 +48,15 @@ const RERENDER_DEBOUNCE_MS = 200;
  *
  * Picked once, when the script loads at `document_idle`: what tells the clients
  * apart is markup the server writes into the document (the web client's mount
- * point, the public layout's root), which is in place by then and stays for the
- * life of the document.
+ * point, the public layout's root, Misskey's application name), which is in place
+ * by then and stays for the life of the document.
  */
 const pageAdapter: PageAdapter | null =
-  [new MastodonPageAdapter(), new MastodonV3PublicLayoutPageAdapter()].find((adapter) =>
-    adapter.isSupportedPage(),
-  ) ?? null;
+  [
+    new MastodonPageAdapter(),
+    new MastodonV3PublicLayoutPageAdapter(),
+    new MisskeyPageAdapter(),
+  ].find((adapter) => adapter.isSupportedPage()) ?? null;
 
 /**
  * Outlives the buttons, which are rebuilt on every render, so that an action the
@@ -183,7 +189,7 @@ async function renderActionButtons(): Promise<void> {
   // through the search API before acting on it) and would act as the active
   // account even when that is a different one. Nothing is gained, so the
   // extension stays out of the way entirely. Asked before the store is read
-  // because it costs one lookup in the page and no storage access. Unlike the
+  // because it costs one lookup in the page and no extension storage access. Unlike the
   // reasons in findDisplayableAccount, this one is fixed for the life of the
   // document, so no earlier render can have left buttons to take back.
   if (pageAdapter.hasSignedInSession()) {

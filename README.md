@@ -2,14 +2,14 @@
 
 [日本語](README.ja.md)
 
-A Firefox extension that lets you favourite, boost, bookmark and reply to posts on Mastodon instances you are not signed in to, with your own account.
+A Firefox extension that lets you favourite, boost, bookmark and reply to posts on Mastodon and Misskey instances you are not signed in to, with your own Mastodon account.
 
 Found a post on another instance and want to favourite it? Normally you would have to copy its URL, open your own instance, search for it there, and act on it from there. This extension does this for you from the page you are already on.
 
 ## Usage
 
 1. Open the popup from the toolbar icon (on Android, from Extensions in the Firefox menu) and register your Mastodon account (your "home account"). You sign in on your own instance's page, so the extension never sees your password.
-2. Open a post on a Mastodon instance you are not signed in to. Its reply, boost, favourite and bookmark buttons are replaced with copies marked by a thin underline, and on desktop the star in the toolbar icon turns gold.
+2. Open a post on a Mastodon or Misskey instance you are not signed in to. Its reply, boost, favourite and bookmark buttons are replaced with copies marked by a thin underline, and on desktop the star in the toolbar icon turns gold.
 3. Press a replaced button, and the action runs on your home instance. Press it again to undo.
 4. Reply opens the same post on your home instance in a new tab, where you write the reply.
 
@@ -26,13 +26,15 @@ The underline on a button shows its state.
 
 - Post pages and timelines of the standard Mastodon web interface
 - The public pages Mastodon 3.x shows to visitors who are not signed in (post pages, account pages, the public timeline and hashtag pages). These pages have no bookmark button to begin with, so bookmarking is not available there. The public timeline and hashtag pages have no reply button either
+- Notes and timelines of the standard Misskey web interface. The reaction button becomes a heart-shaped favourite button. Misskey has no bookmark button to begin with, so bookmarking is not available there
 - Several home accounts can be registered; the one selected in the popup is used
 - On pages of an instance you are signed in to, the extension adds nothing, because the page's own buttons already act as your account there
 - Firefox 140 or later for desktop, and Firefox 142 or later for Android
 
 Not supported yet:
 
-- Other fediverse software such as Misskey, and alternative Mastodon web interfaces
+- Misskey accounts as home accounts
+- Other fediverse software, and alternative Mastodon web interfaces
 - Settings (for example, choosing which buttons to replace)
 
 ## Data
