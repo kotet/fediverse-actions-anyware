@@ -53,6 +53,11 @@ function setupPopupMarkup(): void {
     <ul id="account-list"></ul>
     <p id="empty-message"></p>
     <p id="account-list-notice" class="account-notice hidden"></p>
+    <dialog id="remove-account-dialog">
+      <p id="remove-account-message"></p>
+      <button id="cancel-remove-account"></button>
+      <button id="confirm-remove-account"></button>
+    </dialog>
   `;
 }
 
@@ -76,6 +81,27 @@ function clickAuthButton(item: HTMLElement, label: string): void {
   ).find((candidate) => candidate.textContent === label);
   if (button === undefined) throw new Error(`no ${label} button`);
   button.click();
+}
+
+function clickRemoveButton(item: HTMLElement): void {
+  const button = item.querySelector<HTMLButtonElement>(".account-remove");
+  if (button === null) throw new Error("no remove button");
+  button.click();
+}
+
+function removeDialog(): HTMLDialogElement {
+  return document.getElementById("remove-account-dialog") as HTMLDialogElement;
+}
+
+function clickDialogButton(id: string): void {
+  const button = removeDialog().querySelector<HTMLButtonElement>(`#${id}`);
+  if (button === null) throw new Error(`no ${id} button`);
+  button.click();
+}
+
+/** Lets everything a click set off run to its end. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function notice(): HTMLElement {
@@ -265,12 +291,65 @@ describe("popup account list", () => {
     expect(accountItems()).toHaveLength(0);
   });
 
+  it("asks before removing an account, naming it", async () => {
+    storeAccounts([MASTODON_ACCOUNT]);
+    storage[CREDENTIALS_KEY] = CREDENTIALS;
+    const getMessage = vi.spyOn(browser.i18n, "getMessage");
+    await setupAccountListView();
+
+    clickRemoveButton(accountItems()[0]!);
+    await settle();
+
+    expect(removeDialog().open).toBe(true);
+    expect(getMessage).toHaveBeenCalledWith(
+      "accountRemoveConfirmMessage",
+      MASTODON_ACCOUNT.label,
+    );
+    expect(accountItems()).toHaveLength(1);
+    expect(storage[CREDENTIALS_KEY]).toEqual(CREDENTIALS);
+  });
+
+  it.each([
+    ["the cancel button", () => clickDialogButton("cancel-remove-account")],
+    // What the browser does on Escape.
+    ["no button at all", () => removeDialog().close()],
+  ])("keeps the account when the dialog is closed with %s", async (_name, dismiss) => {
+    storeAccounts([MASTODON_ACCOUNT]);
+    storage[CREDENTIALS_KEY] = CREDENTIALS;
+    await setupAccountListView();
+
+    clickRemoveButton(accountItems()[0]!);
+    dismiss();
+    await settle();
+
+    expect(removeDialog().open).toBe(false);
+    expect(accountItems()).toHaveLength(1);
+    expect(storage[CREDENTIALS_KEY]).toEqual(CREDENTIALS);
+  });
+
+  it("removes only the account confirmed after another was declined", async () => {
+    storeAccounts([MASTODON_ACCOUNT, MOCK_ACCOUNT]);
+    await setupAccountListView();
+
+    clickRemoveButton(accountItems()[0]!);
+    clickDialogButton("cancel-remove-account");
+    clickRemoveButton(accountItems()[1]!);
+    clickDialogButton("confirm-remove-account");
+
+    await vi.waitFor(() => {
+      expect(accountItems().map((item) => textOf(item, ".account-label"))).toEqual([
+        MASTODON_ACCOUNT.label,
+      ]);
+    });
+  });
+
   it("leaves no credentials behind when an account is removed", async () => {
     storeAccounts([MASTODON_ACCOUNT]);
     storage[CREDENTIALS_KEY] = CREDENTIALS;
     await setupAccountListView();
 
-    accountItems()[0]?.querySelector<HTMLButtonElement>(".account-remove")?.click();
+    clickRemoveButton(accountItems()[0]!);
+    clickDialogButton("confirm-remove-account");
 
     await vi.waitFor(() => {
       expect(accountItems()).toHaveLength(0);
@@ -285,7 +364,8 @@ describe("popup account list", () => {
     storeAccounts([{ id: "m2", software: "mastodon", label: "broken" }]);
     await setupAccountListView();
 
-    accountItems()[0]?.querySelector<HTMLButtonElement>(".account-remove")?.click();
+    clickRemoveButton(accountItems()[0]!);
+    clickDialogButton("confirm-remove-account");
 
     await vi.waitFor(() => {
       expect(accountItems()).toHaveLength(0);

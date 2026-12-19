@@ -25,6 +25,8 @@ const MESSAGE_KEYS = [
   "authStateError",
   "accountActivateTitle",
   "accountRemoveTitle",
+  "accountRemoveConfirmMessage",
+  "accountRemoveCancelButton",
   "accountLoginButton",
   "accountReauthenticateButton",
   "accountLogoutButton",

@@ -45,6 +45,14 @@
       </form>
     </section>
 
+    <dialog id="remove-account-dialog" class="confirm-dialog" aria-labelledby="remove-account-message">
+      <p id="remove-account-message" class="confirm-message"></p>
+      <div class="form-actions">
+        <button type="button" id="cancel-remove-account" data-i18n="accountRemoveCancelButton" autofocus></button>
+        <button type="button" id="confirm-remove-account" data-i18n="accountRemoveTitle"></button>
+      </div>
+    </dialog>
+
     <script src="popup.js"></script>
   </body>
 </html>

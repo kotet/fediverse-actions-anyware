@@ -81,6 +81,17 @@
   "accountRemoveTitle": {
     "message": "削除"
   },
+  "accountRemoveConfirmMessage": {
+    "message": "$ACCOUNT$ を削除しますか？",
+    "placeholders": {
+      "account": {
+        "content": "$1"
+      }
+    }
+  },
+  "accountRemoveCancelButton": {
+    "message": "キャンセル"
+  },
   "accountLoginButton": {
     "message": "ログイン"
   },

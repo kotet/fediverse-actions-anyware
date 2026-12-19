@@ -83,6 +83,27 @@ h2 {
   padding: 2px 4px;
 }
 
+/* An open dialog does not count towards the size the popup is given, so a short
+   account list would leave it too little room. */
+body:has(.confirm-dialog[open]) {
+  min-height: 160px;
+}
+
+.confirm-dialog {
+  width: 220px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.confirm-message {
+  font-size: 13px;
+  margin: 0 0 12px;
+  /* A full user@instance address has no spaces to break at. */
+  overflow-wrap: anywhere;
+}
+
 .empty-message {
   font-size: 12px;
   color: #888;
