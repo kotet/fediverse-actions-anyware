@@ -22,11 +22,12 @@ export interface PageAdapter {
    * Determines whether the page was served to a signed-in user, so that the
    * client's own action buttons already act as that user's account.
    *
-   * Answered from the page alone, without reaching the network or storage, so
-   * that it can be asked on every render.
+   * Answered from the page alone (its markup or its own `localStorage`), without
+   * reaching the network or the extension's storage, so that it can be asked on
+   * every render. The answer stays the same for the life of the document.
    *
-   * What marks a page as signed in is part of the target client's markup, which
-   * is why this is the adapter's to answer. An adapter that cannot tell answers
+   * What marks a page as signed in is specific to the target client, which is
+   * why this is the adapter's to answer. An adapter that cannot tell answers
    * `false`: the extension then offers its buttons, which is the more visible of
    * the two ways to be wrong and leaves the host's own buttons working besides.
    */

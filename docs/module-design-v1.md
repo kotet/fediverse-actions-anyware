@@ -80,7 +80,7 @@ graph TD
 | 抽象化 | 変動軸 | 実装例 |
 |--------|--------|--------|
 | ホームアカウント | ホームインスタンスのソフトウェア | Mastodon実装・Misskey実装（将来） |
-| ページアダプター | 対象サイトのWebクライアント | Mastodon公式UI・Elk・Semaphore |
+| ページアダプター | 対象サイトのWebクライアント | Mastodon公式UI・Misskey公式UI・Elk・Semaphore |
 | ボタン表示モード | ユーザー設定 | 置換・追加・ポップアップ |
 
 ---
