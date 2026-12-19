@@ -211,6 +211,38 @@ describe("popup account list", () => {
     expect(buttonLabels(accountItems()[0]!)).toEqual(["accountLoginButton"]);
   });
 
+  it("closes the popup once the authorization page has opened", async () => {
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    const createTab = vi.spyOn(browser.tabs, "create");
+    storeAccounts([MASTODON_ACCOUNT]);
+    storage[CREDENTIALS_KEY] = {
+      ...CREDENTIALS,
+      redirectUri: browser.runtime.getURL("popup/oauth-callback.html"),
+    };
+    await refreshAccountList();
+
+    clickAuthButton(accountItems()[0]!, "accountReauthenticateButton");
+    await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(createTab).toHaveBeenCalledOnce();
+    close.mockRestore();
+  });
+
+  it("keeps the popup open to report that the authorization page could not be opened", async () => {
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    vi.spyOn(browser.tabs, "create").mockRejectedValue(new Error("no tab"));
+    storeAccounts([MASTODON_ACCOUNT]);
+    storage[CREDENTIALS_KEY] = {
+      ...CREDENTIALS,
+      redirectUri: browser.runtime.getURL("popup/oauth-callback.html"),
+    };
+    await refreshAccountList();
+
+    clickAuthButton(accountItems()[0]!, "accountReauthenticateButton");
+    await vi.waitFor(() => expect(notice().textContent).toBe("mastodonOAuthError"));
+    expect(close).not.toHaveBeenCalled();
+    close.mockRestore();
+  });
+
   it("offers nothing for a mock account, which has nowhere to authenticate", async () => {
     storeAccounts([MOCK_ACCOUNT]);
 

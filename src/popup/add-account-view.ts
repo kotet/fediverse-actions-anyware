@@ -97,11 +97,14 @@ export function setupAddAccountView(callbacks: AddAccountViewCallbacks): void {
     try {
       const accountId = crypto.randomUUID();
       await startMastodonOAuth(instance, accountId);
-      // OAuth tab opened. The popup will remain open but the user switches to the OAuth tab.
-      // The callback page handles account creation; popup updates via storage change listener.
+      // OAuth tab opened. The callback page handles account creation; a popup that is
+      // still open updates via the storage change listener.
       errorMessage.textContent = getMessage("mastodonOAuthStarted");
       errorMessage.classList.remove("hidden");
       errorMessage.style.color = "#2a6a2a";
+      // Firefox for Android shows the popup over the whole browser and leaves it
+      // there when a tab opens, which would hide the authorization page.
+      window.close();
     } catch (err) {
       // Only the sentence is localized: the reason is a diagnostic string from
       // `MastodonApiError` (the operation that failed and the HTTP status), which

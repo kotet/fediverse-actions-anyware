@@ -393,6 +393,40 @@ describe("ReplaceUnderlineButtonRenderMode", () => {
       expect(button.title).toBe("actionButtonHomeAccountTitle:favourite");
     });
 
+    it("shows why an action failed outside the body, then takes it away", async () => {
+      const button = renderSingleAction(
+        createAction("favourite", {
+          ok: false,
+          error: { kind: "network", message: "boom" },
+        }),
+      );
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      const notices = document.querySelectorAll(".faa-failure-notice");
+      expect(notices).toHaveLength(1);
+      expect(notices[0]!.textContent).toBe("actionErrorNetwork:favourite");
+      expect(notices[0]!.parentElement).toBe(document.documentElement);
+
+      await vi.advanceTimersByTimeAsync(FAILURE_DISPLAY_MS);
+      expect(document.querySelector(".faa-failure-notice")).toBeNull();
+    });
+
+    it("takes the failure notice away when an action is tried again", async () => {
+      const action = createAction("favourite");
+      action.onClick.mockResolvedValueOnce({
+        ok: false,
+        error: { kind: "network", message: "boom" },
+      });
+      const button = renderSingleAction(action);
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelector(".faa-failure-notice")).not.toBeNull();
+
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.querySelector(".faa-failure-notice")).toBeNull();
+    });
+
     it("stays active once the failure display ends, for a failure after becoming active", async () => {
       const action = createAction("favourite");
       action.onClick

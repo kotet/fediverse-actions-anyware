@@ -127,8 +127,9 @@ body:has(.confirm-dialog[open]) {
   color: #a33;
 }
 
+/* Wins over rules such as .field that set display themselves. */
 .hidden {
-  display: none;
+  display: none !important;
 }
 
 .field {
@@ -166,4 +167,57 @@ button {
   font-size: 13px;
   padding: 6px 10px;
   cursor: pointer;
+}
+
+/*
+ * Firefox for Android shows the popup across the whole screen, so it fills the
+ * width there, and the controls are large enough to tap. popup.ts sets the class;
+ * a pointer media query is no substitute, as it did not match in the emulator.
+ */
+:root.android {
+  body {
+    width: auto;
+    margin: 0;
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 18px;
+  }
+
+  h2,
+  .account-label {
+    font-size: 16px;
+  }
+
+  .account-meta,
+  .account-notice,
+  .confirm-message,
+  .empty-message,
+  .field-label,
+  .form-error {
+    font-size: 14px;
+  }
+
+  button,
+  .account-auth-button,
+  .field-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .account-radio {
+    width: 24px;
+    height: 24px;
+    margin: 10px;
+  }
+
+  .account-remove {
+    min-width: 44px;
+    font-size: 20px;
+  }
+
+  .confirm-dialog {
+    width: min(320px, calc(100vw - 32px));
+  }
 }

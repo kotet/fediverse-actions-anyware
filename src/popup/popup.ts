@@ -13,8 +13,15 @@ function showView(view: ViewName): void {
   addView.classList.toggle("hidden", view !== "add");
 }
 
+/** Marks the document on Android, where popup.css lays the popup out differently. */
+async function markAndroid(): Promise<void> {
+  const { os } = await browser.runtime.getPlatformInfo();
+  document.documentElement.classList.toggle("android", os === "android");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   localizeHtml();
+  void markAndroid();
 
   const showAddButton = document.getElementById(
     "show-add-account",

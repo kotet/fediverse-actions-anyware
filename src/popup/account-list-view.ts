@@ -274,6 +274,10 @@ function createAuthenticateButton(
     showNotice("", false);
     void createHomeAccount(account)
       .authenticate()
+      // Firefox for Android leaves the popup covering the authorization page.
+      .then(() => {
+        window.close();
+      })
       .catch((error: unknown) => {
         // Only the sentence is localized: what comes back names the operation and
         // the HTTP status, which has no translation to show in its place.

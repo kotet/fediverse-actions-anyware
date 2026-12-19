@@ -9,6 +9,7 @@ import type {
   ExtractedPost,
 } from "../core";
 import { getMessage, type MessageKey } from "../i18n";
+import { hideFailureNotice, showFailureNotice } from "./failure-notice";
 
 /** Class applied to every substituted button. Styled by `src/content/content.css`. */
 const UNDERLINE_BUTTON_CLASS = "faa-button";
@@ -35,8 +36,7 @@ const SWALLOWED_EVENT_TYPES: readonly string[] = ["mousedown", "mouseup", "click
  * How long a failure stays on the button before it returns to the look it had
  * before the click.
  *
- * The wording is only readable by hovering or focusing the button, so this has to
- * outlast noticing the underline and going back to it.
+ * The failure notice stays for as long, which has to be enough to notice and read it.
  */
 const FAILURE_DISPLAY_MS = 8000;
 
@@ -51,7 +51,7 @@ const SUCCESS_MESSAGE_MS = 4000;
  *
  * The underline shows only that something failed, so which of the kinds it was
  * (and therefore whether the remedy is re-authenticating, waiting, or nothing the
- * user can do) is said here or nowhere.
+ * user can do) is said by this wording, on the button and in the failure notice.
  */
 const ERROR_MESSAGE_KEYS: Readonly<Record<ActionErrorKind, MessageKey>> = {
   unauthenticated: "actionErrorUnauthenticated",
@@ -83,8 +83,9 @@ const ERROR_MESSAGE_KEYS: Readonly<Record<ActionErrorKind, MessageKey>> = {
  * idempotent, so acting on a post that was already in that state does no harm and
  * the answer brings the display in line.
  *
- * Nothing here adds or removes nodes, so the content script's `MutationObserver`,
- * which watches `childList` alone, is not woken by showing a result.
+ * Nothing here adds or removes nodes inside the body, so the content script's
+ * `MutationObserver`, which watches its `childList` alone, is not woken by showing a
+ * result. The failure notice is placed outside the body for the same reason.
  */
 class ActionButtonStateDisplay {
   private readonly button: HTMLElement;
@@ -127,6 +128,7 @@ class ActionButtonStateDisplay {
     // does not hand the press back to the page.
     if (this.running) return;
     this.running = true;
+    hideFailureNotice();
     const direction: ActionDirection = this.active ? "undo" : "apply";
     this.clearSettleTimer();
     this.button.setAttribute(PROGRESS_ATTRIBUTE, "running");
@@ -184,7 +186,9 @@ class ActionButtonStateDisplay {
       `[content] Action failed: ${this.action.kind} (${error.kind}) ${error.message}`,
     );
     this.button.setAttribute(PROGRESS_ATTRIBUTE, "failed");
-    this.describe(getMessage(ERROR_MESSAGE_KEYS[error.kind], this.action.label));
+    const description = getMessage(ERROR_MESSAGE_KEYS[error.kind], this.action.label);
+    this.describe(description);
+    showFailureNotice(description, FAILURE_DISPLAY_MS);
     this.settleAfter(FAILURE_DISPLAY_MS);
   }
 
