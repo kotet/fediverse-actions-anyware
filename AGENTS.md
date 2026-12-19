@@ -13,11 +13,19 @@ Firefox の操作には **firefox-devtools MCP** を使う。
 
 `web-ext run` は MCP が接続している Firefox とは別プロセスを起動するため、MCP 経由で操作できない。拡張機能のインストールには `mcp__firefox-devtools__install_extension` を使う。
 
+例外は Android での確認で、MCP が使えないため `web-ext run -t firefox-android` を使う（[docs/development.md](docs/development.md) の「Android での動作確認」）。
+
 ### ポップアップは直接開けない
 
 `moz-extension://` への `navigate_page` / `new_page` は BiDi が拒否する（`unsupported operation`）。
 
 **ポップアップ UI を開く必要のある操作は人間に依頼する。** 拡張機能ページを別の経路（`web_accessible_resources` の `window.open` など）で開き、その realm からストレージを書き換えて状態を作る回避策は使わない。何を依頼し、どこからをエージェントが引き受けるかは [docs/human-only-verification.md](docs/human-only-verification.md) の基準に従う。
+
+### Android エミュレーター
+
+- **エミュレーターを起動したら、`scripts/start-android-emulator.sh` が `Screen:` に続けて表示する URL を、その時点ですぐユーザーに伝える。** ユーザーはこのページで画面を見て操作する。確認が終わってからまとめて伝えるのでは遅い。
+- エミュレーター内のポップアップは、エージェントが `adb` のタップで操作してよい。
+- ログインと認可、実アカウントでの公開操作は人間に依頼する。ユーザーがログインしている間は、画面の取得も操作もしない。
 
 ### コンソール出力の取得
 
