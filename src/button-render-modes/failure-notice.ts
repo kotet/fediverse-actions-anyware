@@ -2,13 +2,26 @@
 const FAILURE_NOTICE_CLASS = "faa-failure-notice";
 
 let notice: HTMLElement | undefined;
+/** Which button the showing notice is about. */
+let noticeOwner: string | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Takes the failure notice off the page, if one is showing. */
-export function hideFailureNotice(): void {
+function hideFailureNotice(): void {
   clearTimeout(hideTimer);
   notice?.remove();
   notice = undefined;
+  noticeOwner = undefined;
+}
+
+/**
+ * Takes the failure notice off the page if it is about `owner`.
+ *
+ * A notice about another button stays, since on a touch screen it is the only
+ * place its reason can be read.
+ */
+export function hideFailureNoticeOf(owner: string): void {
+  if (noticeOwner === owner) hideFailureNotice();
 }
 
 /**
@@ -19,9 +32,16 @@ export function hideFailureNotice(): void {
  *
  * The notice goes next to `<body>` rather than inside it: the content script
  * renders again whenever nodes are added to or removed from the body.
+ *
+ * @param owner Identifies the button that failed, for {@link hideFailureNoticeOf}.
  */
-export function showFailureNotice(message: string, durationMs: number): void {
+export function showFailureNotice(
+  owner: string,
+  message: string,
+  durationMs: number,
+): void {
   hideFailureNotice();
+  noticeOwner = owner;
   notice = document.createElement("div");
   notice.className = FAILURE_NOTICE_CLASS;
   notice.setAttribute("role", "alert");

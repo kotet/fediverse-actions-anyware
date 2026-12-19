@@ -9,7 +9,7 @@ import type {
   ExtractedPost,
 } from "../core";
 import { getMessage, type MessageKey } from "../i18n";
-import { hideFailureNotice, showFailureNotice } from "./failure-notice";
+import { hideFailureNoticeOf, showFailureNotice } from "./failure-notice";
 
 /** Class applied to every substituted button. Styled by `src/content/content.css`. */
 const UNDERLINE_BUTTON_CLASS = "faa-button";
@@ -92,6 +92,12 @@ class ActionButtonStateDisplay {
   private readonly action: ActionButtonSpec;
   /** Knows how to give the host's button the look of an action in effect. */
   private readonly replacer: ActionButtonReplacer;
+  /**
+   * Identifies this button to the failure notice. Made of the post and the action
+   * rather than the element, so that a button rebuilt by a re-render still counts
+   * as the one that failed.
+   */
+  private readonly noticeOwner: string;
   /** Wording for a button that is neither running, failed, nor active. */
   private readonly restingDescription: string;
   private running = false;
@@ -99,6 +105,7 @@ class ActionButtonStateDisplay {
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
+    postUrl: string,
     button: HTMLElement,
     action: ActionButtonSpec,
     replacer: ActionButtonReplacer,
@@ -106,6 +113,7 @@ class ActionButtonStateDisplay {
     this.button = button;
     this.action = action;
     this.replacer = replacer;
+    this.noticeOwner = `${action.kind} ${postUrl}`;
     // The button is copied from a host one and inherits its label, which claims
     // the action happens on the target instance. Say where it actually runs, so
     // the change is conveyed to assistive technology too and not by the underline
@@ -128,7 +136,7 @@ class ActionButtonStateDisplay {
     // does not hand the press back to the page.
     if (this.running) return;
     this.running = true;
-    hideFailureNotice();
+    hideFailureNoticeOf(this.noticeOwner);
     const direction: ActionDirection = this.active ? "undo" : "apply";
     this.clearSettleTimer();
     this.button.setAttribute(PROGRESS_ATTRIBUTE, "running");
@@ -188,7 +196,7 @@ class ActionButtonStateDisplay {
     this.button.setAttribute(PROGRESS_ATTRIBUTE, "failed");
     const description = getMessage(ERROR_MESSAGE_KEYS[error.kind], this.action.label);
     this.describe(description);
-    showFailureNotice(description, FAILURE_DISPLAY_MS);
+    showFailureNotice(this.noticeOwner, description, FAILURE_DISPLAY_MS);
     this.settleAfter(FAILURE_DISPLAY_MS);
   }
 
@@ -271,6 +279,7 @@ export class ReplaceUnderlineButtonRenderMode implements ButtonRenderMode {
 
       button.classList.add(UNDERLINE_BUTTON_CLASS);
       const stateDisplay = new ActionButtonStateDisplay(
+        post.postUrl,
         button,
         action,
         this.replacer,
