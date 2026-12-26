@@ -3,7 +3,7 @@
     "firefox-devtools": {
       "type": "stdio",
       "command": "npx",
-      "args": ["@mozilla/firefox-devtools-mcp@latest"],
+      "args": ["@mozilla/firefox-devtools-mcp@0.11.2"],
       "env": {
         "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"
       }
