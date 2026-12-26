@@ -34,6 +34,9 @@ h2 {
 .account-item {
   display: flex;
   align-items: center;
+  /* The login controls sit on a line of their own; the popup is too narrow to
+     keep them beside a label that may be a full user@instance address. */
+  flex-wrap: wrap;
   gap: 6px;
   padding: 6px 8px;
   border-bottom: 1px solid #d0d7de;
@@ -69,13 +72,20 @@ h2 {
   color: #656d76;
 }
 
-/* The login controls sit at the end of the label row, drawn as icons. */
 .account-auth-actions {
   display: flex;
-  gap: 2px;
+  gap: 6px;
+  /* Takes the whole line, pushing itself below the label row, and lines up
+     with the label rather than the radio button. */
+  flex-basis: 100%;
+  padding-left: 19px;
 }
 
-.account-auth-button,
+.account-auth-button {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
 .account-remove {
   width: 24px;
   height: 24px;
@@ -84,42 +94,8 @@ h2 {
   border-radius: 6px;
   background: none;
   color: #656d76;
-  line-height: 1;
-}
-
-/* The label stays in the button for screen readers and the tooltip; only the icon
-   is drawn. */
-.account-auth-button {
-  font-size: 0;
-}
-
-.account-auth-button::before {
-  font-size: 14px;
-}
-
-.account-auth-button.sign-in::before {
-  content: "→";
-  color: #9a6700;
-  font-weight: 700;
-}
-
-.account-auth-button.reauthenticate::before {
-  content: "↻";
-}
-
-.account-auth-button.sign-out::before {
-  content: "⏻";
-}
-
-.account-auth-button:hover {
-  background: #eaeef2;
-}
-
-/* Comes after the login controls in the document, but the remove control stays
-   at the end of the row. */
-.account-remove {
-  order: 1;
   font-size: 12px;
+  line-height: 1;
 }
 
 .account-remove:hover {
@@ -281,28 +257,12 @@ button:disabled {
     font-size: 16px;
   }
 
-  /* A touch screen has no tooltip to name an icon, so the login controls keep
-     their labels, on a line of their own below the account. */
-  .account-item {
-    flex-wrap: wrap;
-  }
-
   .account-auth-actions {
-    order: 2;
-    flex-basis: 100%;
-    gap: 6px;
+    padding-left: 0;
   }
 
   .account-auth-button {
-    width: auto;
     padding: 0 12px;
-    border-color: #d0d7de;
-    background: #f6f8fa;
-    color: #1f2328;
-  }
-
-  .account-auth-button::before {
-    content: none;
   }
 
   .account-radio {

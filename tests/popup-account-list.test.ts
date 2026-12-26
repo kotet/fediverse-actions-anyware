@@ -211,22 +211,6 @@ describe("popup account list", () => {
     expect(buttonLabels(accountItems()[0]!)).toEqual(["accountLoginButton"]);
   });
 
-  // popup.css draws these controls as icons, so the tooltip is the only place a
-  // mouse user can read what each one does.
-  it("names each login control in its tooltip", async () => {
-    storeAccounts([MASTODON_ACCOUNT]);
-    storage[CREDENTIALS_KEY] = CREDENTIALS;
-
-    await refreshAccountList();
-    const buttons = Array.from(
-      accountItems()[0]!.querySelectorAll<HTMLButtonElement>(".account-auth-button"),
-    );
-    expect(buttons.map((button) => button.title)).toEqual([
-      "accountReauthenticateButton",
-      "accountLogoutButton",
-    ]);
-  });
-
   it("closes the popup once the authorization page has opened", async () => {
     const close = vi.spyOn(window, "close").mockImplementation(() => {});
     const createTab = vi.spyOn(browser.tabs, "create");
