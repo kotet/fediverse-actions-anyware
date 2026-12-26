@@ -238,6 +238,13 @@ button {
   color: #fff;
 }
 
+/* The colours above replace the browser's own look for a disabled button, which
+   is what showed a request still in flight. */
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /*
  * Firefox for Android shows the popup across the whole screen, so it fills the
  * width there, and the controls are large enough to tap. popup.ts sets the class;
