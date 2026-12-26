@@ -252,23 +252,29 @@ function createAuthActions(
 
   if (authState === "authenticated") {
     actions.append(
-      createAuthenticateButton(account, "accountReauthenticateButton"),
+      createAuthenticateButton(account, "accountReauthenticateButton", "reauthenticate"),
       createLogoutButton(account),
     );
   } else {
-    actions.append(createAuthenticateButton(account, "accountLoginButton"));
+    actions.append(createAuthenticateButton(account, "accountLoginButton", "sign-in"));
   }
   return actions;
 }
 
+/**
+ * Creates a login control. popup.css draws it as an icon chosen by `kind`, so the
+ * label is also given as the tooltip.
+ */
 function createAuthenticateButton(
   account: HomeAccountConfig,
   labelKey: MessageKey,
+  kind: "sign-in" | "reauthenticate",
 ): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "account-auth-button";
+  button.className = `account-auth-button ${kind}`;
   button.textContent = getMessage(labelKey);
+  button.title = button.textContent;
   button.addEventListener("click", () => {
     button.disabled = true;
     showNotice("", false);
@@ -295,8 +301,9 @@ function createAuthenticateButton(
 function createLogoutButton(account: HomeAccountConfig): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "account-auth-button";
+  button.className = "account-auth-button sign-out";
   button.textContent = getMessage("accountLogoutButton");
+  button.title = button.textContent;
   button.addEventListener("click", () => {
     // Logging out changes no account configuration, so nothing else would prompt
     // a re-render; the list is refreshed here.

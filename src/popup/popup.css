@@ -1,54 +1,50 @@
 body {
   width: 280px;
-  padding: 12px;
-  font-family: sans-serif;
+  padding: 10px;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  color: #1f2328;
 }
 
 h1 {
-  font-size: 14px;
+  font-size: 13px;
   margin: 0 0 8px;
 }
 
 h2 {
-  font-size: 12px;
-  margin: 0 0 6px;
-  color: #555;
+  font-size: 11px;
+  margin: 0 0 4px;
+  color: #656d76;
 }
 
+/* The accounts form one box, divided by lines, to keep the list short. */
 .account-list {
   list-style: none;
-  margin: 0 0 8px;
+  margin: 0;
   padding: 0;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.account-list:empty {
+  display: none;
 }
 
 .account-item {
   display: flex;
   align-items: center;
-  /* The login controls sit on a line of their own; the popup is too narrow to
-     keep them beside a label that may be a full user@instance address. */
-  flex-wrap: wrap;
   gap: 6px;
-  padding: 6px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #d0d7de;
 }
 
-.account-auth-actions {
-  display: flex;
-  gap: 6px;
-  /* Takes the whole line, pushing itself below the label row. */
-  flex-basis: 100%;
-}
-
-.account-auth-button {
-  font-size: 11px;
-  padding: 3px 8px;
+.account-item:last-child {
+  border-bottom: none;
 }
 
 .account-item.active {
-  border-color: #5a8;
-  background: #f3faf6;
+  background: #ddf4ff;
 }
 
 .account-radio {
@@ -62,7 +58,7 @@ h2 {
 
 .account-label {
   font-size: 13px;
-  font-weight: bold;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,17 +66,65 @@ h2 {
 
 .account-meta {
   font-size: 11px;
-  color: #888;
+  color: #656d76;
 }
 
+/* The login controls sit at the end of the label row, drawn as icons. */
+.account-auth-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.account-auth-button,
 .account-remove {
-  border: none;
-  background: transparent;
-  color: #c44;
-  cursor: pointer;
-  font-size: 14px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #656d76;
   line-height: 1;
-  padding: 2px 4px;
+}
+
+/* The label stays in the button for screen readers and the tooltip; only the icon
+   is drawn. */
+.account-auth-button {
+  font-size: 0;
+}
+
+.account-auth-button::before {
+  font-size: 14px;
+}
+
+.account-auth-button.sign-in::before {
+  content: "→";
+  color: #9a6700;
+  font-weight: 700;
+}
+
+.account-auth-button.reauthenticate::before {
+  content: "↻";
+}
+
+.account-auth-button.sign-out::before {
+  content: "⏻";
+}
+
+.account-auth-button:hover {
+  background: #eaeef2;
+}
+
+/* Comes after the login controls in the document, but the remove control stays
+   at the end of the row. */
+.account-remove {
+  order: 1;
+  font-size: 12px;
+}
+
+.account-remove:hover {
+  background: #ffebe9;
+  color: #cf222e;
 }
 
 /* An open dialog does not count towards the size the popup is given, so a short
@@ -93,8 +137,9 @@ body:has(.confirm-dialog[open]) {
   width: 220px;
   box-sizing: border-box;
   padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px #8c959f33;
 }
 
 .confirm-message {
@@ -106,25 +151,24 @@ body:has(.confirm-dialog[open]) {
 
 .empty-message {
   font-size: 12px;
-  color: #888;
-  margin: 0 0 8px;
+  color: #656d76;
+  margin: 0;
 }
 
 /* Says why the extension is showing nothing on pages, or what went wrong here. */
 .account-notice {
   font-size: 11px;
-  margin: 0 0 8px;
-  padding: 6px;
-  border: 1px solid #eedcae;
-  border-radius: 4px;
-  background: #fff8e6;
-  color: #6a5520;
+  margin: 8px 0 0;
+  padding: 5px 8px;
+  border: 1px solid #d4a72c66;
+  border-radius: 6px;
+  background: #fff8c5;
 }
 
 .account-notice.error {
-  border-color: #f0c0c0;
-  background: #fff0f0;
-  color: #a33;
+  border-color: #ff818266;
+  background: #ffebe9;
+  color: #82071e;
 }
 
 /* Wins over rules such as .field that set display themselves. */
@@ -134,13 +178,13 @@ body:has(.confirm-dialog[open]) {
 
 .field {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .field-label {
   display: block;
   font-size: 11px;
-  color: #888;
+  color: #656d76;
   margin-bottom: 2px;
 }
 
@@ -148,12 +192,14 @@ body:has(.confirm-dialog[open]) {
   width: 100%;
   box-sizing: border-box;
   font-size: 13px;
-  padding: 5px 6px;
+  padding: 4px 8px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
 }
 
 .form-error {
-  font-size: 12px;
-  color: #c44;
+  font-size: 11px;
+  color: #cf222e;
   margin: 0 0 8px;
 }
 
@@ -164,9 +210,32 @@ body:has(.confirm-dialog[open]) {
 }
 
 button {
-  font-size: 13px;
-  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #f6f8fa;
+  color: #1f2328;
   cursor: pointer;
+}
+
+#show-add-account,
+#submit-add-account {
+  border-color: #1a7f37;
+  background: #1f883d;
+  color: #fff;
+  font-weight: 600;
+}
+
+#show-add-account {
+  margin-top: 8px;
+}
+
+#confirm-remove-account {
+  border-color: #cf222e;
+  background: #cf222e;
+  color: #fff;
 }
 
 /*
@@ -200,10 +269,33 @@ button {
   }
 
   button,
-  .account-auth-button,
   .field-input {
     min-height: 44px;
     font-size: 16px;
+  }
+
+  /* A touch screen has no tooltip to name an icon, so the login controls keep
+     their labels, on a line of their own below the account. */
+  .account-item {
+    flex-wrap: wrap;
+  }
+
+  .account-auth-actions {
+    order: 2;
+    flex-basis: 100%;
+    gap: 6px;
+  }
+
+  .account-auth-button {
+    width: auto;
+    padding: 0 12px;
+    border-color: #d0d7de;
+    background: #f6f8fa;
+    color: #1f2328;
+  }
+
+  .account-auth-button::before {
+    content: none;
   }
 
   .account-radio {
@@ -213,6 +305,7 @@ button {
   }
 
   .account-remove {
+    width: auto;
     min-width: 44px;
     font-size: 20px;
   }
