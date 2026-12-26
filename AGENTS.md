@@ -19,13 +19,13 @@ Firefox の操作には **firefox-devtools MCP** を使う。サーバーの定�
 
 `.mcp.json` で MCP サーバーに `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` を渡しているため、`moz-extension://` のページへ `navigate_page` できる。この環境変数が無いと BiDi が拒否する（`not allowed in this context`）。ツールバーから開く本物のポップアップパネルは操作できないので、同じ `popup.html` をタブで開いて代わりにする。
 
-1. `install_extension` でインストールしたあと、`list_extensions` で UUID を調べる。**UUID はインストールのたびに変わる。**
+1. `install_extension` でインストールしたあと、`list_extensions` で UUID を調べる。**UUID は Firefox のプロファイルが作り直されると変わる**（同じプロファイルでの再インストールでは変わらなかった）。値を覚えておかず、その都度調べる。
 2. `navigate_page` で `moz-extension://<UUID>/popup/popup.html` を開き、`take_snapshot`・`click_by_uid`・`screenshot_page` で操作と観測をする。
 
 守ること:
 
 - **状態はポップアップ UI の操作で作る。** このタブでは `evaluate_script` が拡張機能の realm で動き、`browser.storage` などの API をすべて呼べる。ストレージを直接書き換えて状態を作ると、UI の不具合を見逃すため、`evaluate_script` は読み取りだけに使う。
-- **表示が遅れることがある。** インストール直後は、ストレージにモックアカウントが入っていても「No accounts registered.」のままのことがある（原因は未調査）。読み込み直すと表示される。「Add」を押してから一覧に戻るまでにも少し時間がかかるので、スナップショットを取り直して確かめる。
+- **一覧は遅れて描かれる。** `popup.html` の初期状態は「No accounts registered.」を表示しており、一覧はストレージ・各アカウントの認証状態・権限を読み終えてから描かれる（`refreshAccountList`）。`navigate_page` はその前に戻るので、直後のスナップショットではアカウントがあっても空に見える。「Add」を押したあとも同じ。少し待ってスナップショットを取り直して確かめる。
 
 本物のパネルとの違い:
 
