@@ -215,50 +215,47 @@ function createAccountItem(
   const removeButton = document.createElement("button");
   removeButton.type = "button";
   removeButton.className = "account-remove";
-  removeButton.textContent = "✕";
-  removeButton.title = getMessage("accountRemoveTitle");
+  removeButton.textContent = getMessage("accountRemoveTitle");
   removeButton.addEventListener("click", () => {
     void confirmAccountRemoval(account).then(async (confirmed) => {
       if (confirmed) await removeHomeAccount(account);
     });
   });
 
-  item.append(radio, body, removeButton);
+  // Every control for the account shares one row below its label, so that each
+  // shows its name rather than an icon that only a tooltip would explain.
+  const actions = document.createElement("div");
+  actions.className = "account-actions";
+  actions.append(...createAuthButtons(account, authState), removeButton);
 
-  const authActions = createAuthActions(account, authState);
-  if (authActions !== null) item.append(authActions);
+  item.append(radio, body, actions);
 
   return item;
 }
 
 /**
- * Creates the row of login and logout controls for one account.
+ * Creates the login and logout controls for one account.
  *
  * An authenticated account is offered a way to authenticate again as well as to
  * log out: the state is read from whether a token is stored, never from asking
  * the instance, so a token the instance has since rejected still reads as
  * authenticated and re-authenticating is the only way out of it.
  *
- * @returns The row, or `null` for an account that has nothing to log in to.
+ * @returns The controls, none for an account that has nothing to log in to.
  */
-function createAuthActions(
+function createAuthButtons(
   account: HomeAccountConfig,
   authState: AuthState,
-): HTMLElement | null {
-  if (!supportsAuthentication(account)) return null;
-
-  const actions = document.createElement("div");
-  actions.className = "account-auth-actions";
+): HTMLButtonElement[] {
+  if (!supportsAuthentication(account)) return [];
 
   if (authState === "authenticated") {
-    actions.append(
+    return [
       createAuthenticateButton(account, "accountReauthenticateButton"),
       createLogoutButton(account),
-    );
-  } else {
-    actions.append(createAuthenticateButton(account, "accountLoginButton"));
+    ];
   }
-  return actions;
+  return [createAuthenticateButton(account, "accountLoginButton")];
 }
 
 function createAuthenticateButton(
