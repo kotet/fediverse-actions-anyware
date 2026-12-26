@@ -7,7 +7,7 @@
 
 ## ブラウザ操作
 
-Firefox の操作には **firefox-devtools MCP** を使う。
+Firefox の操作には **firefox-devtools MCP** を使う。サーバーの定義はリポジトリ直下の `.mcp.json` にあり、`.claude/settings.json` の `enabledMcpjsonServers` で有効にしている。
 
 ### `web-ext run` は使用しない
 
@@ -15,11 +15,25 @@ Firefox の操作には **firefox-devtools MCP** を使う。
 
 例外は Android での確認で、MCP が使えないため `web-ext run -t firefox-android` を使う（[docs/development.md](docs/development.md) の「Android での動作確認」）。
 
-### ポップアップは直接開けない
+### ポップアップはタブで開いて操作する
 
-`moz-extension://` への `navigate_page` / `new_page` は BiDi が拒否する（`unsupported operation`）。
+`.mcp.json` で MCP サーバーに `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` を渡しているため、`moz-extension://` のページへ `navigate_page` できる。この環境変数が無いと BiDi が拒否する（`not allowed in this context`）。ツールバーから開く本物のポップアップパネルは操作できないので、同じ `popup.html` をタブで開いて代わりにする。
 
-**ポップアップ UI を開く必要のある操作は人間に依頼する。** 拡張機能ページを別の経路（`web_accessible_resources` の `window.open` など）で開き、その realm からストレージを書き換えて状態を作る回避策は使わない。何を依頼し、どこからをエージェントが引き受けるかは [docs/human-only-verification.md](docs/human-only-verification.md) の基準に従う。
+1. `install_extension` でインストールしたあと、`list_extensions` で UUID を調べる。**UUID はインストールのたびに変わる。**
+2. `navigate_page` で `moz-extension://<UUID>/popup/popup.html` を開き、`take_snapshot`・`click_by_uid`・`screenshot_page` で操作と観測をする。
+
+守ること:
+
+- **状態はポップアップ UI の操作で作る。** このタブでは `evaluate_script` が拡張機能の realm で動き、`browser.storage` などの API をすべて呼べる。ストレージを直接書き換えて状態を作ると、UI の不具合を見逃すため、`evaluate_script` は読み取りだけに使う。
+- **表示が遅れることがある。** インストール直後は、ストレージにモックアカウントが入っていても「No accounts registered.」のままのことがある（原因は未調査）。読み込み直すと表示される。「Add」を押してから一覧に戻るまでにも少し時間がかかるので、スナップショットを取り直して確かめる。
+
+本物のパネルとの違い:
+
+- パネルの枠など、ブラウザ chrome が描画する部分は写らない。幅は `popup.css` が `body` を 280px に固定しているので、本物と同じになる。
+- Mastodon アカウントの追加は、OAuth のタブを開いたあと `window.close()` を呼ぶ（`src/popup/add-account-view.ts`）。タブで開いたポップアップも閉じる可能性がある（未確認）。
+- Android 用のレイアウト（`html.android`）は再現しない。Android での見た目はエミュレーターで確認する。
+
+ログインと認可、実アカウントでの公開操作は引き続き人間に依頼する。何を依頼し、どこからをエージェントが引き受けるかは [docs/human-only-verification.md](docs/human-only-verification.md) の基準に従う。
 
 ### Android エミュレーター
 
