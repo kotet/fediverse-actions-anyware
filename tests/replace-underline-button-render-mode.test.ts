@@ -41,6 +41,11 @@ class FakeActionButtonReplacer implements ActionButtonReplacer {
     return button;
   }
 
+  /** A placed button counts as in place for as long as it is in the action bar. */
+  isSubstituteInPlace(post: ExtractedPost, _kind: ButtonKind, button: HTMLElement): boolean {
+    return button.parentElement === post.insertionTarget;
+  }
+
   restoreActionButtons(post: ExtractedPost): void {
     this.restoreCallCount += 1;
     post.insertionTarget.replaceChildren();
@@ -150,13 +155,66 @@ describe("ReplaceUnderlineButtonRenderMode", () => {
     expect(buttonsIn(post)).toHaveLength(ACTION_KINDS.length - 1);
   });
 
-  it("restores the original state first on every render", () => {
+  it("leaves the buttons in place when rendering a post nothing has happened to", () => {
     const replacer = new FakeActionButtonReplacer();
     const post = createPost();
     const renderMode = new ReplaceUnderlineButtonRenderMode(replacer);
     renderMode.render(post, createActions());
+    const placed = buttonsIn(post);
+    renderMode.render(post, createActions());
+    expect(buttonsIn(post).every((button, i) => button === placed[i])).toBe(true);
+    expect(replacer.replacedKinds).toHaveLength(ACTION_KINDS.length);
+  });
+
+  it("leaves the buttons in place when the post is extracted again", () => {
+    const post = createPost();
+    const renderMode = new ReplaceUnderlineButtonRenderMode(new FakeActionButtonReplacer());
+    renderMode.render(post, createActions());
+    const placed = buttonsIn(post);
+    renderMode.render({ ...post, existingButtons: { ...post.existingButtons } }, createActions());
+    expect(buttonsIn(post).every((button, i) => button === placed[i])).toBe(true);
+  });
+
+  it("restores the original state and rebuilds once a placed button is gone", () => {
+    const replacer = new FakeActionButtonReplacer();
+    const post = createPost();
+    const renderMode = new ReplaceUnderlineButtonRenderMode(replacer);
+    renderMode.render(post, createActions());
+    buttonsIn(post)[0]?.remove();
     renderMode.render(post, createActions());
     expect(replacer.restoreCallCount).toBe(2);
+    expect(buttonsIn(post)).toHaveLength(ACTION_KINDS.length);
+  });
+
+  it("rebuilds when a host button turns up for an action that had none", () => {
+    const replacer = new FakeActionButtonReplacer(["bookmark"]);
+    const post = createPost();
+    const renderMode = new ReplaceUnderlineButtonRenderMode(replacer);
+    renderMode.render(post, createActions());
+    const hostBookmark = document.createElement("button");
+    renderMode.render(
+      { ...post, existingButtons: { bookmark: hostBookmark } },
+      createActions(),
+    );
+    expect(replacer.restoreCallCount).toBe(2);
+  });
+
+  it("rebuilds when the actions offered change", () => {
+    const replacer = new FakeActionButtonReplacer();
+    const post = createPost();
+    const renderMode = new ReplaceUnderlineButtonRenderMode(replacer);
+    renderMode.render(post, createActions());
+    renderMode.render(post, createActions().slice(1));
+    expect(buttonsIn(post)).toHaveLength(ACTION_KINDS.length - 1);
+  });
+
+  it("rebuilds after the post was cleared", () => {
+    const replacer = new FakeActionButtonReplacer();
+    const post = createPost();
+    const renderMode = new ReplaceUnderlineButtonRenderMode(replacer);
+    renderMode.render(post, createActions());
+    renderMode.clear(post);
+    renderMode.render(post, createActions());
     expect(buttonsIn(post)).toHaveLength(ACTION_KINDS.length);
   });
 
@@ -224,13 +282,13 @@ describe("ReplaceUnderlineButtonRenderMode", () => {
     },
   );
 
-  it("runs the new actions after a re-render", () => {
+  it("runs the new actions once a new instance renders the post", () => {
     const post = createPost();
     const staleActions = createActions();
     const freshActions = createActions();
-    const renderMode = new ReplaceUnderlineButtonRenderMode(new FakeActionButtonReplacer());
-    renderMode.render(post, staleActions);
-    renderMode.render(post, freshActions);
+    const replacer = new FakeActionButtonReplacer();
+    new ReplaceUnderlineButtonRenderMode(replacer).render(post, staleActions);
+    new ReplaceUnderlineButtonRenderMode(replacer).render(post, freshActions);
     buttonsIn(post)[0]?.click();
     expect(freshActions[0]?.onClick).toHaveBeenCalledTimes(1);
     expect(staleActions[0]?.onClick).not.toHaveBeenCalled();

@@ -2,6 +2,7 @@ import type { ButtonKind, ExtractedPost } from "../core";
 import type { ActionButtonReplacer, PageAdapter } from "../core";
 import {
   isExtensionButton,
+  isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
@@ -188,6 +189,11 @@ export class MastodonV3PublicLayoutPageAdapter implements PageAdapter, ActionBut
 
   setActionButtonActive(_button: HTMLElement, _active: boolean): void {
     // The host has no look of its own for an action in effect; see the class doc.
+  }
+
+  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+    const original = post.existingButtons[kind];
+    return original !== undefined && isSubstituteInPlace(original, button);
   }
 
   restoreActionButtons(post: ExtractedPost): void {

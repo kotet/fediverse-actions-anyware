@@ -67,6 +67,16 @@ const postActionStates = new PostActionStateMemory();
 let rerenderTimer: ReturnType<typeof setTimeout> | undefined;
 
 /**
+ * The render mode buttons are placed through, or `null` until the next render
+ * starts a new one. It is kept across renders so that it can leave posts that
+ * have not changed alone.
+ */
+let renderMode: ReplaceUnderlineButtonRenderMode | null = null;
+
+/** The account {@link renderMode} has placed buttons for, `null` for none. */
+let renderModeAccountId: string | null = null;
+
+/**
  * Logs `message` only when it differs from the previously logged one.
  *
  * The observer re-runs the flow on every burst of DOM changes, so logging
@@ -210,7 +220,15 @@ async function renderActionButtons(): Promise<void> {
   // so that the icon does not flicker while the client is still loading posts.
   reportReplacing(displayable !== null);
 
-  const renderMode = new ReplaceUnderlineButtonRenderMode(pageAdapter);
+  // The render mode keeps the buttons it placed while they stay in place, and
+  // those run the actions of the account they were built for. A new one rebuilds
+  // every post once, so it is started whenever that account may have changed.
+  const displayedAccountId = displayable?.id ?? null;
+  if (renderMode === null || renderModeAccountId !== displayedAccountId) {
+    renderMode = new ReplaceUnderlineButtonRenderMode(pageAdapter);
+    renderModeAccountId = displayedAccountId;
+  }
+  const currentRenderMode = renderMode;
   const posts = pageAdapter.extractPosts();
   logStatusChange(`[content] Extracted ${posts.length} post(s).`);
 
@@ -221,9 +239,9 @@ async function renderActionButtons(): Promise<void> {
   try {
     for (const post of posts) {
       if (displayable === null) {
-        renderMode.clear(post);
+        currentRenderMode.clear(post);
       } else {
-        renderMode.render(
+        currentRenderMode.render(
           post,
           buildActionButtons(displayable.account, post, postActionStates),
         );
@@ -267,5 +285,7 @@ window.addEventListener("pageshow", (event) => {
 browser.storage.onChanged.addListener((_changes, areaName) => {
   if (areaName !== "local") return;
   postActionStates.forgetAll();
+  // Buttons kept from before would go on acting as whoever was signed in then.
+  renderMode = null;
   void renderActionButtons();
 });
