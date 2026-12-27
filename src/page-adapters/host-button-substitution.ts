@@ -57,6 +57,26 @@ export function substituteHostButton(
 }
 
 /**
+ * Whether `substitute`, placed by {@link substituteHostButton} in front of
+ * `original`, still stands in for it.
+ *
+ * The host's client can undo a substitution without the extension noticing: it
+ * can drop the substitute when it redraws the action bar, or show the original
+ * again when it patches the button's style.
+ */
+export function isSubstituteInPlace(
+  original: HTMLElement,
+  substitute: HTMLElement,
+): boolean {
+  return (
+    substitute.isConnected &&
+    original.isConnected &&
+    substitute.parentElement === original.parentElement &&
+    original.style.display === "none"
+  );
+}
+
+/**
  * Removes every substitute placed on `post` and shows its host buttons again.
  * Safe to call when nothing has been placed.
  */

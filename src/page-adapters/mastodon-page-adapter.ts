@@ -2,6 +2,7 @@ import type { ButtonKind, ExtractedPost } from "../core";
 import type { ActionButtonReplacer, PageAdapter } from "../core";
 import {
   isExtensionButton,
+  isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
@@ -132,6 +133,11 @@ export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
 
   setActionButtonActive(button: HTMLElement, active: boolean): void {
     button.classList.toggle(ACTIVE_CLASS, active);
+  }
+
+  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+    const original = post.existingButtons[kind];
+    return original !== undefined && isSubstituteInPlace(original, button);
   }
 
   restoreActionButtons(post: ExtractedPost): void {

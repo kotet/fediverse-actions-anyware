@@ -123,4 +123,41 @@ describe("MisskeyPageAdapter", () => {
     expect(document.querySelectorAll("[data-faa-action]")).toHaveLength(0);
     expect(document.body.innerHTML.replaceAll(' style=""', "")).toBe(before);
   });
+
+  describe("isSubstituteInPlace", () => {
+    function substituteReply(adapter: MisskeyPageAdapter): {
+      post: ExtractedPost;
+      substitute: HTMLElement;
+    } {
+      const post = onlyPost(adapter);
+      const substitute = adapter.replaceActionButton(post, "reply");
+      if (substitute === null) throw new Error("no reply button");
+      return { post, substitute };
+    }
+
+    it("holds for a substitute left as it was placed, on a fresh extraction too", () => {
+      const adapter = new MisskeyPageAdapter();
+      const { post, substitute } = substituteReply(adapter);
+      expect(adapter.isSubstituteInPlace(post, "reply", substitute)).toBe(true);
+      const [again] = adapter.extractPosts();
+      if (again === undefined) throw new Error("no post extracted");
+      expect(adapter.isSubstituteInPlace(again, "reply", substitute)).toBe(true);
+    });
+
+    it("fails once the client drops the substitute", () => {
+      const adapter = new MisskeyPageAdapter();
+      const { post, substitute } = substituteReply(adapter);
+      substitute.remove();
+      expect(adapter.isSubstituteInPlace(post, "reply", substitute)).toBe(false);
+    });
+
+    it("fails once the client shows its own button again", () => {
+      const adapter = new MisskeyPageAdapter();
+      const { post, substitute } = substituteReply(adapter);
+      const original = post.existingButtons.reply;
+      if (original === undefined) throw new Error("no reply button");
+      original.style.display = "";
+      expect(adapter.isSubstituteInPlace(post, "reply", substitute)).toBe(false);
+    });
+  });
 });

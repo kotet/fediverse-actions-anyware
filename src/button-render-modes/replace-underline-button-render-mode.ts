@@ -7,6 +7,7 @@ import type {
   ButtonRenderMode,
   ButtonRenderModeKind,
   ExtractedPost,
+  PostActionKind,
 } from "../core";
 import { getMessage, type MessageKey } from "../i18n";
 import { hideFailureNoticeOf, showFailureNotice } from "./failure-notice";
@@ -256,26 +257,53 @@ export class ReplaceUnderlineButtonRenderMode implements ButtonRenderMode {
 
   private readonly replacer: ActionButtonReplacer;
 
+  /**
+   * The buttons the latest render of each post placed, keyed by the post's
+   * insertion target, which stays the same element for as long as the host keeps
+   * showing the post.
+   */
+  private readonly placements = new WeakMap<
+    HTMLElement,
+    ReadonlyMap<PostActionKind, HTMLElement>
+  >();
+
   constructor(replacer: ActionButtonReplacer) {
     this.replacer = replacer;
   }
 
+  /**
+   * Leaves the buttons an earlier render placed on `post` alone while all of them
+   * still stand in for the host's, and rebuilds them otherwise.
+   *
+   * The content script renders on every burst of changes anywhere in the page,
+   * and clients such as Misskey redraw parts of the page all the time. Rebuilding
+   * every post on each burst kept the page replacing its buttons about once a
+   * second with no end, so a post nothing has happened to is skipped.
+   *
+   * The buttons kept go on running the actions they were built with, so one
+   * instance must only be given actions bound to one account. A caller whose
+   * account may have changed starts over with a new instance, which rebuilds each
+   * post on its first render.
+   *
+   * A rebuild takes a click still in flight away from its button: the outcome is
+   * shown on the detached one, and the new button starts from `initiallyActive`
+   * with no sign of the request. That is accepted. Whoever supplies
+   * `initiallyActive` records where the action ends up, so the next render shows
+   * it, and a second click goes the same way as the first, which an idempotent
+   * action makes harmless.
+   */
   render(post: ExtractedPost, actions: readonly ActionButtonSpec[]): void {
-    // Rebuild rather than skip: a button left over from an earlier render still
-    // holds a click handler bound to the account that was active back then.
-    // A click still in flight loses its button to this: its outcome is shown on
-    // the detached one, and the new button starts from `initiallyActive` with no
-    // sign of the request. That is accepted. Whoever supplies `initiallyActive`
-    // records where the action ends up, so the next render shows it, and a second
-    // click goes the same way as the first, which an idempotent action makes
-    // harmless.
+    if (this.isRenderedAsBefore(post, actions)) return;
     this.clear(post);
 
+    const placed = new Map<PostActionKind, HTMLElement>();
+    this.placements.set(post.insertionTarget, placed);
     for (const action of actions) {
       // Every offered action has a host button standing for it, so a missing one
       // means this post does not carry that action at all and it is left out.
       const button = this.replacer.replaceActionButton(post, action.kind);
       if (button === null) continue;
+      placed.set(action.kind, button);
 
       button.classList.add(UNDERLINE_BUTTON_CLASS);
       const stateDisplay = new ActionButtonStateDisplay(
@@ -304,7 +332,34 @@ export class ReplaceUnderlineButtonRenderMode implements ButtonRenderMode {
     }
   }
 
+  /**
+   * Whether every button the latest render placed on `post` still stands in for
+   * the host's, for the same actions, with no host button having turned up since
+   * for an action that had none then.
+   */
+  private isRenderedAsBefore(
+    post: ExtractedPost,
+    actions: readonly ActionButtonSpec[],
+  ): boolean {
+    const placed = this.placements.get(post.insertionTarget);
+    if (placed === undefined) return false;
+    const offeredKinds = new Set(actions.map((action) => action.kind));
+    for (const kind of placed.keys()) {
+      if (!offeredKinds.has(kind)) return false;
+    }
+    for (const kind of offeredKinds) {
+      const button = placed.get(kind);
+      if (button === undefined) {
+        if (post.existingButtons[kind] !== undefined) return false;
+      } else if (!this.replacer.isSubstituteInPlace(post, kind, button)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   clear(post: ExtractedPost): void {
+    this.placements.delete(post.insertionTarget);
     this.replacer.restoreActionButtons(post);
   }
 }

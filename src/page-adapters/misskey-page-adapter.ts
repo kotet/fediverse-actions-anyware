@@ -2,6 +2,7 @@ import type { ButtonKind, ExtractedPost } from "../core";
 import type { ActionButtonReplacer, PageAdapter } from "../core";
 import {
   isExtensionButton,
+  isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
@@ -174,6 +175,11 @@ export class MisskeyPageAdapter implements PageAdapter, ActionButtonReplacer {
     heart.classList.toggle(HEART_CLASS, !active);
     heart.classList.toggle(HEART_FILLED_CLASS, active);
     heart.style.color = active ? HEART_FILLED_COLOR : "";
+  }
+
+  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+    const original = post.existingButtons[kind];
+    return original !== undefined && isSubstituteInPlace(original, button);
   }
 
   restoreActionButtons(post: ExtractedPost): void {

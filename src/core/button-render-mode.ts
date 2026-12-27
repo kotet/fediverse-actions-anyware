@@ -65,6 +65,10 @@ export interface ButtonRenderMode {
   /**
    * Renders action buttons for a single post.
    *
+   * May leave the buttons of an earlier render in place when nothing on the post
+   * has changed since, so one instance must only be given actions bound to one
+   * account. When the account may have changed, use a new instance.
+   *
    * @param post The target post (includes existing button elements and insertion target).
    * @param actions List of action button specs to render.
    */

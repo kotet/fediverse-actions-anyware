@@ -63,6 +63,19 @@ export interface ActionButtonReplacer {
   replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null;
 
   /**
+   * Whether `button`, returned by {@link replaceActionButton} for `kind` on an
+   * earlier extraction of the same post, still stands in for that post's host
+   * button.
+   *
+   * Lets a render leave a post alone when nothing has changed there. Clients
+   * redraw parts of the page all the time (relative timestamps, animations), and
+   * rebuilding every post's buttons on each of those redraws keeps the page busy
+   * for nothing. What can undo a substitution is client-specific, so it is asked
+   * here.
+   */
+  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean;
+
+  /**
    * Removes every element previously placed on `post`, restoring the host buttons.
    * Safe to call when nothing has been placed.
    */
