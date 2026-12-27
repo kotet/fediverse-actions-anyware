@@ -32,3 +32,31 @@ export const MISSKEY_TIMELINE_PAGE = `<div id="misskey_app">
 <div class="xNote" tabindex="0"><article class="xArti"><div class="xMain"><header class="xHead"><a href="/@alice">Alice</a><div class="xInfo"><a href="/notes/first0001"><time>1分前</time></a></div></header><div>A note.${QUOTED_NOTE}</div><div class="xReac"><button class="_button xDRXD"><img alt=":blobcat:"><span>1</span></button></div><footer class="xFoot"><button class="xFbtn _button"><i class="ti ti-arrow-back-up"></i></button><button class="xFbtn _button"><i class="ti ti-repeat"></i></button><button class="xFbtn _button"><i class="ti ti-plus"></i></button><button class="xFbtn _button"><i class="ti ti-dots"></i></button></footer></div></article></div>
 <div class="xNote" tabindex="0"><article class="xArti"><div class="xMain"><header class="xHead"><a href="/@bob">Bob</a><div class="xInfo"><a href="/notes/second0001"><time>2分前</time></a><span><i class="ti ti-lock"></i></span></div></header><div>Another note.</div><footer class="xFoot"><button class="xFbtn _button"><i class="ti ti-arrow-back-up"></i></button><button class="xFbtn _button" disabled><i class="ti ti-ban"></i></button><button class="xFbtn _button"><i class="ti ti-heart"></i><p>3</p></button><button class="xFbtn _button"><i class="ti ti-dots"></i></button></footer></div></article></div>
 </div>`;
+
+/** A Font Awesome icon as Misskey 11 renders it, with the path left out. */
+function faIcon(name: string): string {
+  return `<svg data-v-1983358f="" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="${name}" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="svg-inline--fa fa-${name} fa-w-16"><path data-v-1983358f="" fill="currentColor" d="M0 0"></path></svg>`;
+}
+
+/**
+ * A link preview, which Misskey 11 draws as an article with a footer of its own
+ * inside the note's.
+ */
+const MISSKEY_V11_URL_PREVIEW = `<div data-v-8fda24ce="" class="mk-url-preview"><a data-v-8fda24ce="" href="https://example.com/post" rel="nofollow noopener" target="_blank"><div data-v-8fda24ce="" class="thumbnail"></div><article data-v-8fda24ce=""><header data-v-8fda24ce=""><h1 data-v-8fda24ce="">A linked page</h1></header><p data-v-8fda24ce="">Its summary.</p><footer data-v-8fda24ce=""><img data-v-8fda24ce="" class="icon"><p data-v-8fda24ce="">example.com</p></footer></article></a></div>`;
+
+/**
+ * The page of a note with a link preview, on the desktop client of Misskey 11.
+ *
+ * Taken from `https://misskey.dev` (11.37.1) with the body, names, images and the
+ * icons' paths replaced.
+ */
+export const MISSKEY_V11_NOTE_PAGE = `<div id="app"><div data-v-1983358f="" tabindex="-1" class="mk-note-detail round"><div data-v-1983358f="" class="conversation"></div><article data-v-1983358f=""><a data-v-7839e414="" data-v-1983358f="" href="/@alice" class="mk-avatar avatar"><img data-v-7839e414="" class="inner"></a><header data-v-1983358f=""><a data-v-1983358f="" href="/@alice" class="name">Alice</a><div data-v-1983358f="" class="info"><a data-v-1983358f="" href="/notes/v11main01" class="time"><time data-v-1983358f="" class="mk-time"><span>1 day ago</span></time></a></div></header><div data-v-1983358f="" class="body"><div data-v-1983358f="" class="content"><div data-v-1983358f="" class="text"><span>The note. </span><a href="https://example.com/post" class="mk-url">https://example.com/post</a></div>${MISSKEY_V11_URL_PREVIEW}</div></div><footer data-v-1983358f=""><div data-v-25fbd24f="" data-v-1983358f="" class="mk-reactions-viewer"><span data-v-030cbdeb="" class="reaction"><img alt="⭐"><span>1</span></span></div><button data-v-1983358f="" title="reply" class="replyButton">${faIcon("reply")}</button><button data-v-1983358f="" title="Renote" class="renoteButton">${faIcon("retweet")}</button><button data-v-1983358f="" title="Add a reaction" class="reactionButton">${faIcon("plus")}</button><button data-v-1983358f="">${faIcon("ellipsis-h")}</button></footer></article><div data-v-1983358f="" class="replies"></div></div></div>`;
+
+/**
+ * A timeline of Misskey 11: a reply with a link preview, a followers-only note
+ * that cannot be renoted, and a note the viewer has reacted to.
+ */
+export const MISSKEY_V11_TIMELINE_PAGE = `<div id="app">
+<div data-v-3c5a8bdf="" tabindex="-1" class="note"><article data-v-3c5a8bdf="" class="article"><div data-v-3c5a8bdf="" class="main"><header data-v-3c5a8bdf=""><a href="/@alice" class="name">Alice</a><div class="info"><a href="/notes/v11first1" class="created-at"><time class="mk-time"><span>1 minute ago</span></time></a></div></header><div data-v-3c5a8bdf="" class="body"><div class="text"><span>A reply.</span></div>${MISSKEY_V11_URL_PREVIEW}</div><footer data-v-3c5a8bdf="" class="footer"><div class="mk-reactions-viewer"></div><button data-v-3c5a8bdf="" class="replyButton button">${faIcon("reply-all")}</button><button data-v-3c5a8bdf="" class="renoteButton button">${faIcon("retweet")}</button><button data-v-3c5a8bdf="" class="reactionButton button">${faIcon("plus")}</button><button data-v-3c5a8bdf="" class="button">${faIcon("ellipsis-h")}</button></footer></div></article></div>
+<div data-v-3c5a8bdf="" tabindex="-1" class="note"><article data-v-3c5a8bdf="" class="article"><div data-v-3c5a8bdf="" class="main"><header data-v-3c5a8bdf=""><a href="/@bob" class="name">Bob</a><div class="info"><a href="/notes/v11second" class="created-at"><time class="mk-time"><span>2 minutes ago</span></time></a></div></header><div data-v-3c5a8bdf="" class="body"><div class="text"><span>Another note.</span></div></div><footer data-v-3c5a8bdf="" class="footer"><div class="mk-reactions-viewer"></div><button data-v-3c5a8bdf="" class="replyButton button">${faIcon("reply")}</button><button data-v-3c5a8bdf="" class="inhibitedButton button">${faIcon("ban")}</button><button data-v-3c5a8bdf="" class="reactionButton reacted button">${faIcon("minus")}</button><button data-v-3c5a8bdf="" class="button">${faIcon("ellipsis-h")}</button></footer></div></article></div>
+</div>`;
