@@ -7,6 +7,12 @@ import {
   substituteHostButton,
 } from "./host-button-substitution";
 import { initialStateHasSignedInViewer } from "./mastodon-initial-state";
+import {
+  extractV5Posts,
+  isV5Button,
+  neutralizeV5Button,
+  setV5ButtonActive,
+} from "./mastodon-v5-status";
 
 const ICON_CLASS_TO_BUTTON_KIND: ReadonlyMap<string, ButtonKind> = new Map([
   ["icon-reply", "reply"],
@@ -82,6 +88,12 @@ function neutralizeHostButton(button: HTMLElement): void {
  *
  * Supports action button replacement: Mastodon's buttons carry their icon as
  * inline SVG, so cloning one reproduces the host's appearance exactly.
+ *
+ * Mastodon 5 rewrote the post component with markup of its own, handled in
+ * `mastodon-v5-status.ts`. Both mount on `#mastodon`, and which markup a page
+ * carries is told apart post by post rather than by the version the server
+ * reports in its boot payload, since a server can serve a version string of its
+ * own that says nothing about which client it runs.
  */
 export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
   isSupportedPage(): boolean {
@@ -122,16 +134,26 @@ export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
       }
     }
 
+    posts.push(...extractV5Posts());
+
     return posts;
   }
 
   replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
     const original = post.existingButtons[kind];
     if (original === undefined) return null;
-    return substituteHostButton(original, kind, neutralizeHostButton);
+    return substituteHostButton(
+      original,
+      kind,
+      isV5Button(original) ? neutralizeV5Button : neutralizeHostButton,
+    );
   }
 
   setActionButtonActive(button: HTMLElement, active: boolean): void {
+    if (isV5Button(button)) {
+      setV5ButtonActive(button, active);
+      return;
+    }
     button.classList.toggle(ACTIVE_CLASS, active);
   }
 
