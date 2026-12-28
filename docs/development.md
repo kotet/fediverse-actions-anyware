@@ -134,8 +134,12 @@ MCP から観測できるのは次の3経路だけ。**確認したいことを�
 
 開発コンテナに Android エミュレーターと Firefox for Android が入っている。ホストで KVM が使えることが前提。
 
-1. `scripts/start-android-emulator.sh` でエミュレーターを起動する。終わると、画面を見て操作するためのページの URL が `Screen:` に続けて表示される。**エージェントが起動した場合は、この URL をすぐユーザーに伝える。** 起動済みのときに実行し直すと、同じ URL がもう一度表示される。
-2. 初回だけ、エミュレーター内の Firefox の設定で「USB 経由のリモートデバッグ」を有効にする。
+1. `scripts/start-android-emulator.sh` でエミュレーターを起動する。終わると、画面を見て操作するためのページの URL が `Screen:` に続けて表示される。**エージェントが起動した場合は、この URL をすぐ応答の本文に書き写してユーザーに伝える。** コマンドの出力はユーザーに表示されないため、「上記の URL」では伝わらない。起動済みのときに実行し直すと、同じ URL がもう一度表示される。
+2. Firefox を初期設定する。スクリプトが Firefox を入れ直した直後は、設定が初期状態に戻っている。エミュレーターに機密情報は入っていないので、エージェントが `adb` で進めてよい。
+   1. 初回画面（「Welcome to Firefox」）の「Continue」を押す。既定のブラウザにするかの確認は「CANCEL」、続く画面は「Not now」で閉じる。
+   2. メニュー（⋮）→「Settings」を開き、下のほうの「Remote debugging via USB」を有効にする。これが無効だと、次の手順が `Timeout while waiting for the Android Firefox Debugger Socket` で失敗する。
+
+   画面は `adb -s emulator-5554 exec-out screencap -p > <ファイル>` で取得し、項目の座標は `adb -s emulator-5554 shell uiautomator dump` の `bounds` で調べる。
 3. 拡張機能を一時的にインストールする。
 
    ```sh
