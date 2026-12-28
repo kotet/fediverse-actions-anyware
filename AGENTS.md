@@ -9,6 +9,8 @@
 
 Firefox の操作には **firefox-devtools MCP** を使う。サーバーの定義はリポジトリ直下の `.mcp.json` にあり、`.claude/settings.json` の `enabledMcpjsonServers` で有効にしている。
 
+**ブラウザで動作を確認したら、必ずスクリーンショットを撮り、画像を見て判定する。** `evaluate_script` で読んだ計算済みスタイルや属性が正しくても、描かれているとは限らない。撮る状態と範囲は [docs/development.md](docs/development.md) の「見た目は必ずスクリーンショットで確かめる」に従う。
+
 ### `web-ext run` は使用しない
 
 `web-ext run` は MCP が接続している Firefox とは別プロセスを起動するため、MCP 経由で操作できない。拡張機能のインストールには `mcp__firefox-devtools__install_extension` を使う。
