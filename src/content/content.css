@@ -29,6 +29,12 @@
 
 .faa-button::after {
   content: "" !important;
+  /*
+   * Stated because a host may hide the pseudo-element of its buttons: PeerTube's
+   * action bar sets `display: none` on `.action-button::after`, and the substitute
+   * is a copy that matches it.
+   */
+  display: block !important;
   /* Absolutely positioned so the indicator never shifts the host's layout. */
   position: absolute !important;
   left: 0 !important;
