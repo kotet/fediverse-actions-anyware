@@ -17,6 +17,7 @@ import {
   MastodonPageAdapter,
   MastodonV3PublicLayoutPageAdapter,
   MisskeyPageAdapter,
+  PeerTubePageAdapter,
 } from "../page-adapters";
 
 /**
@@ -48,14 +49,15 @@ const RERENDER_DEBOUNCE_MS = 200;
  *
  * Picked once, when the script loads at `document_idle`: what tells the clients
  * apart is markup the server writes into the document (the web client's mount
- * point, the public layout's root, Misskey's application name), which is in place
- * by then and stays for the life of the document.
+ * point, the public layout's root, Misskey's application name, PeerTube's
+ * platform), which is in place by then and stays for the life of the document.
  */
 const pageAdapter: PageAdapter | null =
   [
     new MastodonPageAdapter(),
     new MastodonV3PublicLayoutPageAdapter(),
     new MisskeyPageAdapter(),
+    new PeerTubePageAdapter(),
   ].find((adapter) => adapter.isSupportedPage()) ?? null;
 
 /**
