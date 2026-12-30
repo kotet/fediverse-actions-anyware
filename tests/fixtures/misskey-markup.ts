@@ -60,3 +60,24 @@ export const MISSKEY_V11_TIMELINE_PAGE = `<div id="app">
 <div data-v-3c5a8bdf="" tabindex="-1" class="note"><article data-v-3c5a8bdf="" class="article"><div data-v-3c5a8bdf="" class="main"><header data-v-3c5a8bdf=""><a href="/@alice" class="name">Alice</a><div class="info"><a href="/notes/v11first1" class="created-at"><time class="mk-time"><span>1 minute ago</span></time></a></div></header><div data-v-3c5a8bdf="" class="body"><div class="text"><span>A reply.</span></div>${MISSKEY_V11_URL_PREVIEW}</div><footer data-v-3c5a8bdf="" class="footer"><div class="mk-reactions-viewer"></div><button data-v-3c5a8bdf="" class="replyButton button">${faIcon("reply-all")}</button><button data-v-3c5a8bdf="" class="renoteButton button">${faIcon("retweet")}</button><button data-v-3c5a8bdf="" class="reactionButton button">${faIcon("plus")}</button><button data-v-3c5a8bdf="" class="button">${faIcon("ellipsis-h")}</button></footer></div></article></div>
 <div data-v-3c5a8bdf="" tabindex="-1" class="note"><article data-v-3c5a8bdf="" class="article"><div data-v-3c5a8bdf="" class="main"><header data-v-3c5a8bdf=""><a href="/@bob" class="name">Bob</a><div class="info"><a href="/notes/v11second" class="created-at"><time class="mk-time"><span>2 minutes ago</span></time></a></div></header><div data-v-3c5a8bdf="" class="body"><div class="text"><span>Another note.</span></div></div><footer data-v-3c5a8bdf="" class="footer"><div class="mk-reactions-viewer"></div><button data-v-3c5a8bdf="" class="replyButton button">${faIcon("reply")}</button><button data-v-3c5a8bdf="" class="inhibitedButton button">${faIcon("ban")}</button><button data-v-3c5a8bdf="" class="reactionButton reacted button">${faIcon("minus")}</button><button data-v-3c5a8bdf="" class="button">${faIcon("ellipsis-h")}</button></footer></div></article></div>
 </div>`;
+
+/**
+ * The profile header of an account of the page's own server, as a signed-out
+ * visitor sees it, taken from `https://misskey.io` (2026.7.0-io.4a) with the names
+ * replaced. Its classes are written in the template (`pages/user/home.vue`), apart
+ * from those of the follow button.
+ */
+export const MISSKEY_PROFILE_HEADER = `<div id="misskey_app"><div data-v-46cefd03="" class="profile _gaps"><div data-v-46cefd03="" class="main _panel"><div data-v-46cefd03="" class="banner-container"><div data-v-46cefd03="" class="banner"></div><div data-v-46cefd03="" class="fade"></div><div data-v-46cefd03="" class="title"><span data-v-46cefd03="" class="name">Alice</span><div data-v-46cefd03="" class="bottom"><span data-v-46cefd03="" class="username"><span data-v-46cefd03=""><span>@alice</span><span style="opacity: 0.5;">@misskey.io</span></span></span><!----><!----><!----></div></div><div data-v-46cefd03="" class="actions"><button data-v-46cefd03="" class="menu _button"><i data-v-46cefd03="" class="ti ti-dots"></i></button><button data-v-46cefd03="" class="_button x88qx xfS58 koudoku" inline="true" transparent="false"><span class="xDA3n">フォロー</span><i class="ti ti-plus"></i></button></div></div><div data-v-46cefd03="" class="title"><span data-v-46cefd03="" class="name">Alice</span><div data-v-46cefd03="" class="bottom"><span data-v-46cefd03="" class="username"><span data-v-46cefd03=""><span>@alice</span><span style="opacity: 0.5;">@misskey.io</span></span></span></div></div></div></div></div>`;
+
+/** A card of a list of accounts (`MkUserInfo.vue`), from the same version. */
+function userCard(acct: string, button: string): string {
+  return `<div class="_panel xyEEg"><div class="xjF3E"></div><a href="/@${acct}" class=""><span class="_noSelect x6tH3" title="${acct}"><img height="64" width="64" class="xkJBF" alt=""></span></a><div class="xyF7J"><a href="/@${acct}" class="xlSKb"><span style="white-space: pre-wrap;">Someone</span></a><p class="xyg0s"><span><span>@${acct.split("@")[0]}</span><!----></span></p></div><!----><div class="xonKR"><span style="opacity: 0.7;">No bio</span></div><div class="xD1mL"><a href="/@${acct}/notes" class="x8w8X"><p class="xaCZc">Notes</p><span class="x3VC3">0</span></a><a href="/@${acct}/followers" class="x8w8X"><p class="xaCZc">Followers</p><span class="x3VC3">1</span></a></div>${button}</div>`;
+}
+
+const FOLLOW_ICON_BUTTON = `<button class="_button x88qx xCbzz" mini=""><!----><i class="ti ti-plus"></i></button>`;
+
+/**
+ * A list of followers: one of the page's own server, one of another, and one whose
+ * state the client is still fetching, with a spinner in place of its icon.
+ */
+export const MISSKEY_FOLLOWER_LIST = `<div id="misskey_app"><div class="xList">${userCard("bob", FOLLOW_ICON_BUTTON)}${userCard("carol@example.social", FOLLOW_ICON_BUTTON)}${userCard("dave", `<button class="_button x88qx xCbzz xWait" mini="" disabled><!----><span class="xLoad"></span></button>`)}</div></div>`;

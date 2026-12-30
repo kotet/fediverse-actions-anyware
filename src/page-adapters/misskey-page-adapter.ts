@@ -1,11 +1,13 @@
-import type { ButtonKind, ExtractedPost } from "../core";
-import type { ActionButtonReplacer, PageAdapter } from "../core";
+import type { ActionTarget, ButtonKind, ExtractedAccount, ExtractedPost } from "../core";
+import type { AccountExtractor, ActionButtonReplacer, PageAdapter } from "../core";
 import {
+  extensionButtonKind,
   isExtensionButton,
   isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
+import { extractMisskeyAccounts, setMisskeyFollowButtonActive } from "./misskey-account-follow";
 
 /**
  * Selects what Misskey's server writes into the head of every page
@@ -209,8 +211,14 @@ function fillDrawnHeart(svg: Element, filled: boolean): void {
  * also articles with the buttons in a footer, but its icons are Font Awesome's.
  *
  * There is no bookmark button to replace, so notes here get none.
+ *
+ * Also extracts the accounts the client offers to follow (the profile header and
+ * the cards of a list of accounts), whose follow buttons are substituted the same
+ * way. Checked on misskey.io (2026.7.0-io.4a).
  */
-export class MisskeyPageAdapter implements PageAdapter, ActionButtonReplacer {
+export class MisskeyPageAdapter
+  implements PageAdapter, ActionButtonReplacer, AccountExtractor
+{
   private signedIn: boolean | undefined;
 
   isSupportedPage(): boolean {
@@ -252,7 +260,11 @@ export class MisskeyPageAdapter implements PageAdapter, ActionButtonReplacer {
     return posts;
   }
 
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
+  extractAccounts(): ExtractedAccount[] {
+    return extractMisskeyAccounts();
+  }
+
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null {
     const original = post.existingButtons[kind];
     if (original === undefined) return null;
     return substituteHostButton(original, kind, (copy) => {
@@ -263,9 +275,14 @@ export class MisskeyPageAdapter implements PageAdapter, ActionButtonReplacer {
   /**
    * Fills the heart in, and on Misskey 11 gives it the reaction color as well.
    * Misskey has no look for a note that has been renoted, so
-   * other buttons are left to the render mode's own underline.
+   * other buttons are left to the render mode's own underline. A follow button
+   * gets the icon of a followed account.
    */
   setActionButtonActive(button: HTMLElement, active: boolean): void {
+    if (extensionButtonKind(button) === "follow") {
+      setMisskeyFollowButtonActive(button, active);
+      return;
+    }
     const drawnHeart = button.querySelector(`svg[${DRAWN_HEART_ATTRIBUTE}]`);
     if (drawnHeart !== null) {
       fillDrawnHeart(drawnHeart, active);
@@ -281,12 +298,12 @@ export class MisskeyPageAdapter implements PageAdapter, ActionButtonReplacer {
     heart.style.color = active ? HEART_FILLED_COLOR : "";
   }
 
-  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+  isSubstituteInPlace(post: ActionTarget, kind: ButtonKind, button: HTMLElement): boolean {
     const original = post.existingButtons[kind];
     return original !== undefined && isSubstituteInPlace(original, button);
   }
 
-  restoreActionButtons(post: ExtractedPost): void {
+  restoreActionButtons(post: ActionTarget): void {
     restoreHostButtons(post);
   }
 }

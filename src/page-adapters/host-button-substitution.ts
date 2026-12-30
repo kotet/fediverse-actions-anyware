@@ -59,12 +59,36 @@ export function substituteHostButton(
 
   neutralize(substitute);
   substitute.setAttribute(EXTENSION_BUTTON_ATTRIBUTE, kind);
+  keepHostPositioning(original, substitute);
 
   // Inserting before the original keeps the host button last in DOM order, which
   // guards against scans that resolve duplicates by taking the last match.
   parent.insertBefore(substitute, original);
   original.style.display = "none";
   return substitute;
+}
+
+/** Positioning schemes that already make an element its underline's containing block. */
+const POSITIONED = new Set(["absolute", "fixed", "sticky"]);
+
+/**
+ * Gives `substitute` the positioning the host gives `original`, where the host
+ * takes the button out of the flow.
+ *
+ * `content.css` makes every substitute `position: relative` to anchor the
+ * underline, which would drop a button the host places on its own back into the
+ * flow: Misskey pins the follow button of an account card to the card's corner
+ * with `position: absolute` (checked on misskey.io, 2026.7.0-io.4a). A positioned
+ * button anchors the underline as well, so its own scheme is kept, inline, where
+ * it outranks the stylesheet's.
+ *
+ * Read before `original` is hidden, while it still has a computed style to read.
+ */
+function keepHostPositioning(original: HTMLElement, substitute: HTMLElement): void {
+  const position = getComputedStyle(original).position;
+  if (POSITIONED.has(position)) {
+    substitute.style.setProperty("position", position, "important");
+  }
 }
 
 /**
