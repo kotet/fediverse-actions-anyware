@@ -103,3 +103,54 @@ export const V3_PUBLIC_TIMELINE_PAGE =`${SIGNED_OUT_INITIAL_STATE}
 <div class="detailed-status detailed-status-public compact"><a href="https://remote.example/@carol" class="detailed-status__display-name"><span class="display-name"><bdi><strong class="display-name__html">Carol</strong></bdi></span></a><div class="status__content" tabindex="0"><div class="status__content__text status__content__text--visible translate"><p>A post from another instance.</p></div></div><div class="detailed-status__meta"><a class="detailed-status__datetime" href="https://remote.example/@carol/200000000000000001" target="_blank" rel="noopener noreferrer"><span>2026年10月24日 11:35</span></a> · <i role="img" class="fa fa-globe" title="公開"></i> · <a href="/interact/100000000000000004?type=reblog" class="detailed-status__link"><i role="img" class="fa fa-retweet"></i><span class="detailed-status__reblogs"><span class="animated-number"><span><span>0</span></span></span></span></a> · <a href="/interact/100000000000000004?type=favourite" class="detailed-status__link"><i role="img" class="fa fa-star"></i><span class="detailed-status__favorites"><span class="animated-number"><span><span>0</span></span></span></span></a></div></div>
 </div>
 </div>`;
+
+/**
+ * The header of an account page, as fedibird.com (Mastodon 4.2.13 with the
+ * public pages of 3.x kept) serves it to a signed-out visitor, with the avatar,
+ * header image and bio left out. Mastodon 3.5 writes the same markup
+ * (`accounts/_header.html.haml`), adding a lock icon after the handle of a
+ * locked account, which the second header below has.
+ */
+const ACCOUNT_HEADER = `<div class="public-account-header">
+<div class="public-account-header__bar">
+<a class="avatar" data-acct="noellabo" href="https://fedibird.com/@noellabo"><img id="profile_page_avatar" src="">
+</a><div class="public-account-header__tabs">
+<div class="public-account-header__tabs__name">
+<h1>
+のえる
+<small>
+@noellabo@fedibird.com
+
+</small>
+</h1>
+</div>
+<div class="public-account-header__tabs__tabs">
+<div class="details-counters">
+<div class="counter active">
+<a class="u-url u-uid" title="105,941" href="https://fedibird.com/@noellabo"><span class="counter-number">106K</span>
+<span class="counter-label">投稿</span>
+</a></div>
+</div>
+<div class="spacer"></div>
+<div class="public-account-header__tabs__tabs__buttons">
+<a class="button logo-button modal-button" target="_new" href="/users/noellabo/remote_follow"><svg viewBox="0 0 216.4144 232.00976"><use xlink:href="#mastodon-svg-logo"></use></svg>フォロー</a>
+</div>
+</div>
+</div>
+</div>
+</div>`;
+
+export const V3_ACCOUNT_PAGE = `<script id="initial-state" type="application/json">{"meta":{"access_token":null,"locale":"ja","domain":"fedibird.com","version":"4.2.13"}}</script>
+<div class='public-layout'>${ACCOUNT_HEADER}</div>`;
+
+/** An account page of a locked account, whose handle is followed by a lock icon. */
+export const V3_LOCKED_ACCOUNT_PAGE = V3_ACCOUNT_PAGE.replace(
+  "@noellabo@fedibird.com\n",
+  "@noellabo@fedibird.com\n<i class=\"fa fa-lock\"></i>\n",
+);
+
+/** An account page of an account that moved, which offers no follow link. */
+export const V3_MOVED_ACCOUNT_PAGE = V3_ACCOUNT_PAGE.replace(
+  /<a class="button logo-button modal-button"[^]*?<\/a>/,
+  "",
+);

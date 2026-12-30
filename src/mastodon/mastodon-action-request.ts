@@ -1,4 +1,5 @@
 import type {
+  AccountActionKind,
   ActionDirection,
   ActionResult,
   ApiActionKind,
@@ -38,6 +39,20 @@ export type MastodonActionRequest =
       readonly type: "mastodon:start-resolving-post";
       readonly accountId: string;
       readonly postUrl: string;
+    }
+  | {
+      readonly type: "mastodon:perform-account-action";
+      readonly accountId: string;
+      readonly action: AccountActionKind;
+      readonly direction: ActionDirection;
+      /** Address of the account to act on, `username@domain`. */
+      readonly acct: string;
+    }
+  // The counterpart of "mastodon:start-resolving-post" for an account.
+  | {
+      readonly type: "mastodon:start-resolving-account";
+      readonly accountId: string;
+      readonly acct: string;
     };
 
 /** Response type produced for each request type. */
@@ -47,6 +62,9 @@ export interface MastodonActionResponses {
   "mastodon:open-post": ActionResult;
   /** Nothing: the request is best-effort and its outcome is not reported. */
   "mastodon:start-resolving-post": undefined;
+  "mastodon:perform-account-action": ActionResult;
+  /** Nothing, as for "mastodon:start-resolving-post". */
+  "mastodon:start-resolving-account": undefined;
 }
 
 const REQUEST_TYPES: ReadonlySet<string> = new Set([
@@ -54,6 +72,8 @@ const REQUEST_TYPES: ReadonlySet<string> = new Set([
   "mastodon:perform-action",
   "mastodon:open-post",
   "mastodon:start-resolving-post",
+  "mastodon:perform-account-action",
+  "mastodon:start-resolving-account",
 ]);
 
 /**

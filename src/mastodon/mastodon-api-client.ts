@@ -1,4 +1,5 @@
 import type {
+  AccountActionKind,
   ActionDirection,
   ActionError,
   ActionErrorKind,
@@ -244,6 +245,90 @@ export async function searchStatus(
     statuses: Array<{ id: string; url: string; account: { acct: string } }>;
   };
   return data.statuses[0] ?? null;
+}
+
+/** An account as the home instance's search reports it. */
+export interface MastodonSearchedAccount {
+  id: string;
+  /** `username` for an account of the home instance itself, `username@domain` otherwise. */
+  acct: string;
+  username: string;
+}
+
+/**
+ * Searches the home instance for the account at `acct`, fetching it over
+ * WebFinger if the instance does not know it yet.
+ *
+ * @param acct The account's address, `username@domain`.
+ * @returns Every account the search reports, closest match first. The search
+ *   matches loosely, so the caller picks the one that is really `acct`.
+ */
+export async function searchAccounts(
+  instance: string,
+  accessToken: string,
+  acct: string,
+): Promise<MastodonSearchedAccount[]> {
+  const params = new URLSearchParams({
+    q: acct,
+    type: "accounts",
+    resolve: "true",
+    limit: "5",
+  });
+  const response = await requestMastodonApi(
+    "Account search",
+    `https://${instance}/api/v2/search?${params.toString()}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  const data = (await response.json()) as { accounts: MastodonSearchedAccount[] };
+  return data.accounts;
+}
+
+/**
+ * The home account's relationship to another account, as far as following goes.
+ *
+ * Optional because an instance that left a field out is answered for from what
+ * was asked rather than trusted to mean `false`.
+ */
+export interface MastodonRelationship {
+  following?: boolean;
+  /** Whether a follow request to a locked account is waiting for its approval. */
+  requested?: boolean;
+}
+
+/** Path segment under `/api/v1/accounts/:id/` that carries out each account action. */
+const ACCOUNT_ACTION_PATHS: Readonly<
+  Record<AccountActionKind, Readonly<Record<ActionDirection, string>>>
+> = {
+  // Unfollowing also withdraws a follow request still awaiting approval
+  // (`UnfollowService#call` falls back to `undo_follow_request!`).
+  follow: { apply: "follow", undo: "unfollow" },
+};
+
+/**
+ * Puts an action on an account into effect, or takes it back off.
+ *
+ * Both endpoints answer with the relationship as it stands afterwards. For an
+ * account that is not locked, Mastodon reports it as followed at once, without
+ * waiting for the account's own server to accept (`Api::V1::AccountsController
+ * #follow`), and for a locked one as requested.
+ */
+export async function requestAccountAction(
+  instance: string,
+  accessToken: string,
+  action: AccountActionKind,
+  direction: ActionDirection,
+  accountId: string,
+): Promise<MastodonRelationship> {
+  const path = ACCOUNT_ACTION_PATHS[action][direction];
+  const response = await requestMastodonApi(
+    `${direction === "apply" ? "Applying" : "Undoing"} ${action}`,
+    `https://${instance}/api/v1/accounts/${accountId}/${path}`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+  return (await response.json()) as MastodonRelationship;
 }
 
 /** Path segment under `/api/v1/statuses/:id/` that carries out each action. */

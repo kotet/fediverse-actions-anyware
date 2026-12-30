@@ -38,6 +38,40 @@ function viewerAccountId(payload: string): string | null {
   return typeof me === "string" ? me : null;
 }
 
+/**
+ * Reads the domain the server's own accounts are addressed under out of the boot
+ * payload.
+ *
+ * `meta.domain` is the server's `LOCAL_DOMAIN` (`InitialStateSerializer#meta`),
+ * which can differ from the host the page is served from, and is what the client
+ * itself appends to a local account's username to show its full address.
+ */
+function readLocalDomain(payload: string): string | null {
+  let state: unknown;
+  try {
+    state = JSON.parse(payload);
+  } catch {
+    return null;
+  }
+  if (typeof state !== "object" || state === null) return null;
+  const meta = (state as { meta?: unknown }).meta;
+  if (typeof meta !== "object" || meta === null) return null;
+  const domain = (meta as { domain?: unknown }).domain;
+  return typeof domain === "string" && domain !== "" ? domain : null;
+}
+
+/**
+ * The domain the page's server addresses its own accounts under.
+ *
+ * Falls back on the host the page is served from when the boot payload does not
+ * say, which is the same domain on every server that has not set one apart.
+ */
+export function initialStateLocalDomain(): string {
+  const element = document.getElementById(INITIAL_STATE_ELEMENT_ID);
+  const domain = element === null ? null : readLocalDomain(element.textContent ?? "");
+  return domain ?? location.hostname;
+}
+
 /** Whether the document carries Mastodon's boot payload at all. */
 export function hasInitialState(): boolean {
   return document.getElementById(INITIAL_STATE_ELEMENT_ID) !== null;

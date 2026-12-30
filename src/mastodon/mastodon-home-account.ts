@@ -1,4 +1,5 @@
 import type {
+  AccountActionKind,
   ActionDirection,
   ActionResult,
   ApiActionKind,
@@ -25,7 +26,12 @@ import {
 /** Requests the background script answers with an {@link ActionResult}. */
 type ActionRequest = Extract<
   MastodonActionRequest,
-  { type: "mastodon:perform-action" | "mastodon:open-post" }
+  {
+    type:
+      | "mastodon:perform-action"
+      | "mastodon:perform-account-action"
+      | "mastodon:open-post";
+  }
 >;
 
 /**
@@ -182,6 +188,32 @@ export class MastodonHomeAccount implements HomeAccount {
     } catch {
       // Nothing was promised. A background script that cannot be reached now is
       // reported by the action this was getting ready for.
+    }
+  }
+
+  async performAccountAction(
+    action: AccountActionKind,
+    direction: ActionDirection,
+    acct: string,
+  ): Promise<ActionResult> {
+    return await requestActionFromBackground({
+      type: "mastodon:perform-account-action",
+      accountId: this.accountId,
+      action,
+      direction,
+      acct,
+    });
+  }
+
+  async startResolvingAccount(acct: string): Promise<void> {
+    try {
+      await sendMastodonActionRequest({
+        type: "mastodon:start-resolving-account",
+        accountId: this.accountId,
+        acct,
+      });
+    } catch {
+      // Left for the action to report, as for a post.
     }
   }
 

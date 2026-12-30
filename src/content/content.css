@@ -29,6 +29,12 @@
 
 .faa-button::after {
   content: "" !important;
+  /*
+   * Stated because a host may hide the pseudo-element of its buttons: PeerTube's
+   * action bar sets `display: none` on `.action-button::after`, and the substitute
+   * is a copy that matches it.
+   */
+  display: block !important;
   /* Absolutely positioned so the indicator never shifts the host's layout. */
   position: absolute !important;
   left: 0 !important;
@@ -45,6 +51,43 @@
   background-color: var(--faa-accent) !important;
   /* Keeps hit-testing identical to the host's button. */
   pointer-events: none !important;
+}
+
+/*
+ * Room for the underline below the buttons of an action bar that clips them.
+ *
+ * Fedibird scrolls `.status__action-bar` sideways (`overflow-x: scroll`), which
+ * makes `overflow-y` compute to `auto`. The bar is exactly as tall as its buttons,
+ * so the underline, drawn below the button box, falls outside it and is cut off.
+ * A scroll container clips at its padding edge, so padding the bottom by the
+ * 3px the underline reaches below the button brings it back into view, and the
+ * matching negative margin leaves the bar's margin box, and with it the layout
+ * around the bar, as it was. On a bar that does not clip, the pair changes
+ * nothing that can be seen.
+ *
+ * Mastodon's profile directory does the same to its follow buttons: each card
+ * wraps its button in `.account-card__actions__button`, which hides its overflow
+ * and is exactly as tall as the button (checked on mastodon.social, v5.0.4).
+ */
+.status__action-bar:has(> .faa-button),
+.account-card__actions__button:has(> .faa-button) {
+  padding-bottom: 3px !important;
+  margin-bottom: -3px !important;
+}
+
+/*
+ * Room for the underline outside a button that clips its own content.
+ *
+ * Mastodon's `.button`, which its follow buttons are up to 4.6, hides its
+ * overflow to cut a long label short with an ellipsis, and the underline, being
+ * the button's own pseudo-element drawn below its box, is cut off with it
+ * (checked on mastodon.archive.org, v4.6.13). Clipping instead, with a margin as
+ * deep as the underline reaches below the box, shows the underline and keeps the
+ * ellipsis, which `text-overflow` draws for `clip` as for `hidden`.
+ */
+.button.faa-button {
+  overflow: clip !important;
+  overflow-clip-margin: 3px !important;
 }
 
 /*

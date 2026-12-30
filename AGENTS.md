@@ -9,6 +9,8 @@
 
 Firefox の操作には **firefox-devtools MCP** を使う。サーバーの定義はリポジトリ直下の `.mcp.json` にあり、`.claude/settings.json` の `enabledMcpjsonServers` で有効にしている。
 
+**ブラウザで動作を確認したら、必ずスクリーンショットを撮り、画像を見て判定する。** `evaluate_script` で読んだ計算済みスタイルや属性が正しくても、描かれているとは限らない。撮る状態と範囲は [docs/development.md](docs/development.md) の「見た目は必ずスクリーンショットで確かめる」に従う。
+
 ### `web-ext run` は使用しない
 
 `web-ext run` は MCP が接続している Firefox とは別プロセスを起動するため、MCP 経由で操作できない。拡張機能のインストールには `mcp__firefox-devtools__install_extension` を使う。
@@ -38,6 +40,8 @@ Firefox の操作には **firefox-devtools MCP** を使う。サーバーの定�
 ### Android エミュレーター
 
 - **エミュレーターを起動したら、`scripts/start-android-emulator.sh` が `Screen:` に続けて表示する URL を、その時点ですぐユーザーに伝える。** ユーザーはこのページで画面を見て操作する。確認が終わってからまとめて伝えるのでは遅い。
+  - **URL は応答の本文に書き写す。** コマンドの出力はユーザーには表示されないので、「上記の URL」のように出力を指す書き方では届かない。
+- エミュレーターとその中の Firefox には、ユーザーの機密情報は入っていない。**初期設定はエージェントが `adb` で進めてよく、ユーザーに頼まない。** 利用規約への同意（Firefox の初回画面の「Continue」）、既定のブラウザにするかの確認、「USB 経由のリモートデバッグ」の有効化も含む。手順は [docs/development.md](docs/development.md) の「Android での動作確認」。
 - エミュレーター内のポップアップは、エージェントが `adb` のタップで操作してよい。
 - ログインと認可、実アカウントでの公開操作は人間に依頼する。ユーザーがログインしている間は、画面の取得も操作もしない。
 

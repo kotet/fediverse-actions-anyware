@@ -1,12 +1,17 @@
-import type { ButtonKind, ExtractedPost } from "../core";
-import type { ActionButtonReplacer, PageAdapter } from "../core";
+import type { ActionTarget, ButtonKind, ExtractedAccount, ExtractedPost } from "../core";
+import type { AccountExtractor, ActionButtonReplacer, PageAdapter } from "../core";
+import { extractMastodonAccounts } from "./mastodon-account-follow";
 import {
+  extensionButtonKind,
   isExtensionButton,
   isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
-import { initialStateHasSignedInViewer } from "./mastodon-initial-state";
+import {
+  initialStateHasSignedInViewer,
+  initialStateLocalDomain,
+} from "./mastodon-initial-state";
 import {
   extractV5Posts,
   isV5Button,
@@ -94,8 +99,17 @@ function neutralizeHostButton(button: HTMLElement): void {
  * carries is told apart post by post rather than by the version the server
  * reports in its boot payload, since a server can serve a version string of its
  * own that says nothing about which client it runs.
+ *
+ * Also extracts the accounts the client offers to follow (profile headers, hover
+ * cards, account lists, the directory), whose follow buttons are substituted the
+ * same way. The client gives a followed account's button another label and,
+ * from 4.3 on, another variant of its button style; the label is the render
+ * mode's to change, and the style is left as the host drew it, since what the
+ * button's classes mean differs from one version to the next.
  */
-export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
+export class MastodonPageAdapter
+  implements PageAdapter, ActionButtonReplacer, AccountExtractor
+{
   isSupportedPage(): boolean {
     return document.querySelector("#mastodon") !== null;
   }
@@ -139,7 +153,11 @@ export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
     return posts;
   }
 
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
+  extractAccounts(): ExtractedAccount[] {
+    return extractMastodonAccounts(initialStateLocalDomain());
+  }
+
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null {
     const original = post.existingButtons[kind];
     if (original === undefined) return null;
     return substituteHostButton(
@@ -150,6 +168,8 @@ export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
   }
 
   setActionButtonActive(button: HTMLElement, active: boolean): void {
+    // See the class doc: a follow button's look is left to the render mode.
+    if (extensionButtonKind(button) === "follow") return;
     if (isV5Button(button)) {
       setV5ButtonActive(button, active);
       return;
@@ -157,12 +177,12 @@ export class MastodonPageAdapter implements PageAdapter, ActionButtonReplacer {
     button.classList.toggle(ACTIVE_CLASS, active);
   }
 
-  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+  isSubstituteInPlace(post: ActionTarget, kind: ButtonKind, button: HTMLElement): boolean {
     const original = post.existingButtons[kind];
     return original !== undefined && isSubstituteInPlace(original, button);
   }
 
-  restoreActionButtons(post: ExtractedPost): void {
+  restoreActionButtons(post: ActionTarget): void {
     restoreHostButtons(post);
   }
 }

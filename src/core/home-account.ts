@@ -1,4 +1,5 @@
 import type {
+  AccountActionKind,
   ActionDirection,
   ActionResult,
   ApiActionKind,
@@ -62,6 +63,32 @@ export interface HomeAccount {
    * @param postUrl URL of the target post (URL on the target instance).
    */
   startResolvingPost(postUrl: string): Promise<void>;
+
+  /**
+   * Executes an action (following) on an account, using this account.
+   *
+   * Resolves `acct` on the home instance first, fetching the account there if the
+   * home instance does not know it yet.
+   *
+   * @param action The kind of action to execute.
+   * @param direction Whether to put the action into effect or take it back off.
+   * @param acct The account's address, `username@domain`.
+   * @returns For following, `active` is whether the home account follows or has
+   *   asked to follow the account, and `pendingApproval` tells the latter apart.
+   */
+  performAccountAction(
+    action: AccountActionKind,
+    direction: ActionDirection,
+    acct: string,
+  ): Promise<ActionResult>;
+
+  /**
+   * Begins resolving an account onto the home instance, as
+   * {@link startResolvingPost} does for a post.
+   *
+   * @param acct The account's address, `username@domain`.
+   */
+  startResolvingAccount(acct: string): Promise<void>;
 
   /**
    * Resolves the target post onto the home instance and opens it there.

@@ -1,5 +1,6 @@
-import type { ButtonKind, ExtractedPost } from "../core";
-import type { ActionButtonReplacer, PageAdapter } from "../core";
+import type { ActionTarget, ButtonKind, ExtractedAccount, ExtractedPost } from "../core";
+import type { AccountExtractor, ActionButtonReplacer, PageAdapter } from "../core";
+import { acctFromHandleText } from "./mastodon-account-follow";
 import {
   isExtensionButton,
   isSubstituteInPlace,
@@ -9,6 +10,7 @@ import {
 import {
   hasInitialState,
   initialStateHasSignedInViewer,
+  initialStateLocalDomain,
 } from "./mastodon-initial-state";
 
 /**
@@ -89,6 +91,22 @@ function collectLinksByKind(
   return result;
 }
 
+/**
+ * The follow link of an account page's header, as `account_action_button`
+ * (`helpers/accounts_helper.rb`) writes it for a visitor who is not signed in.
+ * It links to the instance's remote follow page, and is left out for an account
+ * that moved.
+ */
+const FOLLOW_LINK_SELECTOR =
+  ".public-account-header__tabs__tabs__buttons > a.logo-button";
+
+/**
+ * The account's handle in the same header (`accounts/_header.html.haml`), written
+ * as `@username@domain` by the `acct` helper, followed by a lock icon for a
+ * locked account.
+ */
+const HANDLE_SELECTOR = ".public-account-header__tabs__name small";
+
 /** Keys that press a button, which a copied link has to answer to as one. */
 const ACTIVATION_KEYS: ReadonlySet<string> = new Set(["Enter", " "]);
 
@@ -151,8 +169,14 @@ function neutralizeHostLink(link: HTMLElement): void {
  * stylesheet marks no link as an action in effect on the post: an `active` class
  * on any of them changes nothing in its computed style (checked on 3.5.18), so the
  * render mode's own underline is all that shows the state.
+ *
+ * An account page's header has a follow link of the same kind, which is
+ * substituted the same way. The account directory and follower lists of these
+ * pages offer no follow link to a visitor.
  */
-export class MastodonV3PublicLayoutPageAdapter implements PageAdapter, ActionButtonReplacer {
+export class MastodonV3PublicLayoutPageAdapter
+  implements PageAdapter, ActionButtonReplacer, AccountExtractor
+{
   isSupportedPage(): boolean {
     return (
       document.querySelector(`.${PUBLIC_LAYOUT_CLASS}`) !== null && hasInitialState()
@@ -181,7 +205,24 @@ export class MastodonV3PublicLayoutPageAdapter implements PageAdapter, ActionBut
     return posts;
   }
 
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
+  extractAccounts(): ExtractedAccount[] {
+    const accounts: ExtractedAccount[] = [];
+    for (const link of document.querySelectorAll(FOLLOW_LINK_SELECTOR)) {
+      if (!(link instanceof HTMLElement) || isExtensionButton(link)) continue;
+      const header = link.closest(".public-account-header");
+      const insertionTarget = link.parentElement;
+      if (header === null || insertionTarget === null) continue;
+      const acct = acctFromHandleText(
+        header.querySelector(HANDLE_SELECTOR),
+        initialStateLocalDomain(),
+      );
+      if (acct === null) continue;
+      accounts.push({ acct, existingButtons: { follow: link }, insertionTarget });
+    }
+    return accounts;
+  }
+
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null {
     const original = post.existingButtons[kind];
     if (original === undefined) return null;
     return substituteHostButton(original, kind, neutralizeHostLink);
@@ -191,12 +232,12 @@ export class MastodonV3PublicLayoutPageAdapter implements PageAdapter, ActionBut
     // The host has no look of its own for an action in effect; see the class doc.
   }
 
-  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+  isSubstituteInPlace(post: ActionTarget, kind: ButtonKind, button: HTMLElement): boolean {
     const original = post.existingButtons[kind];
     return original !== undefined && isSubstituteInPlace(original, button);
   }
 
-  restoreActionButtons(post: ExtractedPost): void {
+  restoreActionButtons(post: ActionTarget): void {
     restoreHostButtons(post);
   }
 }

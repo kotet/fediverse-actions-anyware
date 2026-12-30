@@ -1,4 +1,4 @@
-import type { ButtonKind, ExtractedPost } from "../core";
+import type { ActionTarget, ButtonKind } from "../core";
 
 /**
  * Attribute marking an element this extension put in place of a host button.
@@ -18,6 +18,17 @@ const EXTENSION_BUTTON_ATTRIBUTE = "data-faa-action";
  */
 export function isExtensionButton(element: Element): boolean {
   return element.hasAttribute(EXTENSION_BUTTON_ATTRIBUTE);
+}
+
+/**
+ * The action kind `element` was put in place to serve, or `null` for an element
+ * this extension did not put there.
+ *
+ * Lets an adapter treat the copies of different host buttons differently, when
+ * it is only handed the copy.
+ */
+export function extensionButtonKind(element: Element): ButtonKind | null {
+  return element.getAttribute(EXTENSION_BUTTON_ATTRIBUTE) as ButtonKind | null;
 }
 
 /**
@@ -80,7 +91,7 @@ export function isSubstituteInPlace(
  * Removes every substitute placed on `post` and shows its host buttons again.
  * Safe to call when nothing has been placed.
  */
-export function restoreHostButtons(post: ExtractedPost): void {
+export function restoreHostButtons(post: ActionTarget): void {
   for (const substitute of post.insertionTarget.querySelectorAll(
     `[${EXTENSION_BUTTON_ATTRIBUTE}]`,
   )) {

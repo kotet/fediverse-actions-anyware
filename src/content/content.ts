@@ -1,6 +1,7 @@
 import {
-  PostActionStateMemory,
+  ActionStateMemory,
   buildActionButtons,
+  buildFollowButtons,
   createHomeAccount,
   sendToolbarIconRequest,
 } from "../app";
@@ -8,7 +9,9 @@ import { ReplaceUnderlineButtonRenderMode } from "../button-render-modes";
 import {
   getActiveAccount,
   loadAccountStore,
+  supportsAccountExtraction,
   supportsActionButtonReplacement,
+  type ActionTarget,
   type AuthState,
   type HomeAccount,
   type PageAdapter,
@@ -17,15 +20,18 @@ import {
   MastodonPageAdapter,
   MastodonV3PublicLayoutPageAdapter,
   MisskeyPageAdapter,
+  NodeBBPageAdapter,
+  PeerTubePageAdapter,
+  PixelfedPageAdapter,
 } from "../page-adapters";
 
 /**
  * Content script orchestration.
  *
  * Wires up the design flow of "pick the page adapter -> skip pages whose own
- * client is signed in -> get active account -> check auth -> extract posts via
- * page adapter -> render via button render mode", and reports on the toolbar icon
- * whether the page's buttons are replaced.
+ * client is signed in -> get active account -> check auth -> extract posts (and
+ * the accounts offered to follow) via page adapter -> render via button render
+ * mode", and reports on the toolbar icon whether the page's buttons are replaced.
  *
  * The render mode is fixed to "replace-underline" for now. In the future, it will
  * be selected by settings.
@@ -48,23 +54,35 @@ const RERENDER_DEBOUNCE_MS = 200;
  *
  * Picked once, when the script loads at `document_idle`: what tells the clients
  * apart is markup the server writes into the document (the web client's mount
- * point, the public layout's root, Misskey's application name), which is in place
- * by then and stays for the life of the document.
+ * point, the public layout's root, Misskey's application name, PeerTube's
+ * platform, Pixelfed's mount point, NodeBB's body class and manifest link),
+ * which is in place by then and stays for the life of the document.
  */
 const pageAdapter: PageAdapter | null =
   [
     new MastodonPageAdapter(),
     new MastodonV3PublicLayoutPageAdapter(),
     new MisskeyPageAdapter(),
+    new PeerTubePageAdapter(),
+    new PixelfedPageAdapter(),
+    new NodeBBPageAdapter(),
   ].find((adapter) => adapter.isSupportedPage()) ?? null;
 
 /**
  * Outlives the buttons, which are rebuilt on every render, so that an action the
  * user has taken goes on being shown after the host page redraws the post.
  */
-const postActionStates = new PostActionStateMemory();
+const actionStates = new ActionStateMemory();
 
 let rerenderTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Renders once the page has been still for {@link RERENDER_DEBOUNCE_MS}. */
+function scheduleRender(): void {
+  if (rerenderTimer !== undefined) clearTimeout(rerenderTimer);
+  rerenderTimer = setTimeout(() => {
+    void renderActionButtons();
+  }, RERENDER_DEBOUNCE_MS);
+}
 
 /**
  * The render mode buttons are placed through, or `null` until the next render
@@ -89,12 +107,13 @@ function logStatusChange(message: string): void {
   console.log(message);
 }
 
-const pageObserver = new MutationObserver(() => {
-  if (rerenderTimer !== undefined) clearTimeout(rerenderTimer);
-  rerenderTimer = setTimeout(() => {
-    void renderActionButtons();
-  }, RERENDER_DEBOUNCE_MS);
-});
+const pageObserver = new MutationObserver(scheduleRender);
+
+// The button that was used already shows where its action ended up, but another
+// place showing the same target does not (the profile header draws its follow
+// button twice), and changing a button's state touches no node the observer
+// watches. The render mode rebuilds whatever no longer shows the known state.
+actionStates.onChange(scheduleRender);
 
 function observePage(): void {
   pageObserver.observe(document.body, { childList: true, subtree: true });
@@ -230,20 +249,28 @@ async function renderActionButtons(): Promise<void> {
   }
   const currentRenderMode = renderMode;
   const posts = pageAdapter.extractPosts();
-  logStatusChange(`[content] Extracted ${posts.length} post(s).`);
+  const accounts = supportsAccountExtraction(pageAdapter)
+    ? pageAdapter.extractAccounts()
+    : [];
+  logStatusChange(
+    `[content] Extracted ${posts.length} post(s) and ${accounts.length} account(s).`,
+  );
 
   // Rendering mutates the page, which would otherwise wake the observer and
   // schedule another render indefinitely. Disconnecting also discards the records
   // already queued for these mutations, so reconnecting starts from a clean slate.
   pageObserver.disconnect();
   try {
-    for (const post of posts) {
+    const targets: ActionTarget[] = [...posts, ...accounts];
+    for (const target of targets) {
       if (displayable === null) {
-        currentRenderMode.clear(post);
+        currentRenderMode.clear(target);
       } else {
         currentRenderMode.render(
-          post,
-          buildActionButtons(displayable.account, post, postActionStates),
+          target,
+          "postUrl" in target
+            ? buildActionButtons(displayable.account, target, actionStates)
+            : buildFollowButtons(displayable.account, target, actionStates),
         );
       }
     }
@@ -284,7 +311,7 @@ window.addEventListener("pageshow", (event) => {
 // shows a post as not acted on, the same as after a reload.
 browser.storage.onChanged.addListener((_changes, areaName) => {
   if (areaName !== "local") return;
-  postActionStates.forgetAll();
+  actionStates.forgetAll();
   // Buttons kept from before would go on acting as whoever was signed in then.
   renderMode = null;
   void renderActionButtons();

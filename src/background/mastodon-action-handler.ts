@@ -2,8 +2,10 @@ import type { ActionResult, AuthState } from "../core";
 import { describeThrown, loadAccountStore } from "../core";
 import {
   getMastodonAuthState,
+  performMastodonAccountAction,
   performMastodonAction,
   resolveMastodonPost,
+  startResolvingMastodonAccount,
   startResolvingMastodonPost,
   type MastodonActionRequest,
 } from "../mastodon";
@@ -91,6 +93,30 @@ export async function handleMastodonActionRequest(
         instance,
         request.accountId,
         request.postUrl,
+      );
+      return undefined;
+    }
+
+    case "mastodon:perform-account-action": {
+      const instance = await findMastodonInstance(request.accountId);
+      if (instance === null) return unknownAccountFailure(request.accountId);
+      return await performMastodonAccountAction(
+        instance,
+        request.accountId,
+        request.action,
+        request.direction,
+        request.acct,
+      );
+    }
+
+    case "mastodon:start-resolving-account": {
+      const instance = await findMastodonInstance(request.accountId);
+      // Left unreported, as for a post.
+      if (instance === null) return undefined;
+      await startResolvingMastodonAccount(
+        instance,
+        request.accountId,
+        request.acct,
       );
       return undefined;
     }

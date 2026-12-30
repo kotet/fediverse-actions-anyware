@@ -5,7 +5,7 @@ import type {
   HomeAccount,
 } from "../core";
 import { getMessage, type MessageKey } from "../i18n";
-import type { PostActionStateMemory } from "./post-action-state-memory";
+import type { ActionStateMemory } from "./action-state-memory";
 
 /** API action kinds offered to the user, with the message key for their label. */
 const API_ACTION_LABEL_KEYS: ReadonlyArray<{
@@ -31,7 +31,7 @@ const API_ACTION_LABEL_KEYS: ReadonlyArray<{
 export function buildActionButtons(
   account: HomeAccount,
   post: ExtractedPost,
-  stateMemory: PostActionStateMemory,
+  stateMemory: ActionStateMemory,
 ): ActionButtonSpec[] {
   // Every action begins by resolving the post onto the home instance, so pressing
   // any of these buttons gets the same work started.

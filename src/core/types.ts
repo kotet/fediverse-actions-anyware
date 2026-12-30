@@ -30,6 +30,18 @@ export type PostActionKind = "favourite" | "boost" | "bookmark" | "reply";
 export type ApiActionKind = Exclude<PostActionKind, "reply">;
 
 /**
+ * Kinds of actions that can be executed on an account rather than on a post.
+ *
+ * Carried out by an API call to the home instance, like {@link ApiActionKind},
+ * but aimed at the account the home instance resolves from a handle instead of
+ * at a post.
+ */
+export type AccountActionKind = "follow";
+
+/** Every kind of action a button can stand for, on a post or on an account. */
+export type ActionKind = PostActionKind | AccountActionKind;
+
+/**
  * Which way an action is being carried out on a post.
  *
  * A separate axis from {@link PostActionKind} rather than a kind of its own: the
@@ -58,20 +70,61 @@ export type ButtonRenderModeKind =
  * Kinds of existing action buttons on the page that can be identified by the page adapter.
  * Maps to the action labels used by the target client's UI.
  */
-export type ButtonKind = "reply" | "boost" | "favourite" | "bookmark" | "more";
+export type ButtonKind = "reply" | "boost" | "favourite" | "bookmark" | "more" | "follow";
+
+/**
+ * What the button render mode needs of anything it places buttons on: the host's
+ * own buttons and where they sit.
+ */
+export interface ActionTargetElements {
+  /** Existing action button elements keyed by their action kind. Empty object if there are no original buttons. */
+  readonly existingButtons: Readonly<Partial<Record<ButtonKind, HTMLElement>>>;
+  /** The element to insert the extension's buttons into. */
+  readonly insertionTarget: HTMLElement;
+}
 
 /**
  * Information about a single post extracted by the page adapter.
  *
  * The button render mode uses this information to render action buttons.
  */
-export interface ExtractedPost {
+export interface ExtractedPost extends ActionTargetElements {
   /** Canonical URL of the target post (URL on the target instance). */
   readonly postUrl: string;
-  /** Existing action button elements keyed by their action kind. Empty object if there are no original buttons. */
-  readonly existingButtons: Readonly<Partial<Record<ButtonKind, HTMLElement>>>;
-  /** The element to insert the extension's buttons into. */
-  readonly insertionTarget: HTMLElement;
+}
+
+/**
+ * Information about a single account whose follow button the page adapter found.
+ *
+ * The same account can be shown more than once on a page (Mastodon draws the
+ * profile header's buttons twice, one copy for wide screens and one for narrow
+ * ones), and each place is extracted as an account of its own.
+ */
+export interface ExtractedAccount extends ActionTargetElements {
+  /**
+   * The account's address, `username@domain` without a leading `@`, with the
+   * domain the account's own server answers WebFinger for.
+   *
+   * An address rather than a profile URL because it is what the home instance can
+   * resolve an account it has never seen from (`/api/v2/search` with
+   * `resolve=true`), and because the target client shows one for every account,
+   * where the URL of its profile page there says little about where it lives.
+   */
+  readonly acct: string;
+}
+
+/** Anything the button render mode places buttons on. */
+export type ActionTarget = ExtractedPost | ExtractedAccount;
+
+/**
+ * A string telling one action target apart from every other, the same for every
+ * place on the page that shows it.
+ *
+ * Distinct for a post and an account even if the strings were alike, because a
+ * post's key is a URL and an account's is an address, which never contains `/`.
+ */
+export function actionTargetKey(target: ActionTarget): string {
+  return "postUrl" in target ? target.postUrl : target.acct;
 }
 
 /** Result of an action execution. */
@@ -87,6 +140,15 @@ export type ActionResult =
        * extension ends up displayed as it really is.
        */
       readonly active: boolean | null;
+      /**
+       * Whether the action has been asked for but awaits the other side's
+       * approval, which only following a locked account does. Only meaningful
+       * when `active` is `true`, and taken as `false` when absent.
+       *
+       * Counted as active, because undoing it is what the next click should do,
+       * as with an action in effect: unfollowing withdraws a pending request.
+       */
+      readonly pendingApproval?: boolean;
     }
   | { readonly ok: false; readonly error: ActionError };
 

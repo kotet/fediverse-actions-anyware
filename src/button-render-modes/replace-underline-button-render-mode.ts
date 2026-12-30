@@ -1,13 +1,14 @@
-import type {
-  ActionButtonReplacer,
-  ActionButtonSpec,
-  ActionDirection,
-  ActionError,
-  ActionErrorKind,
-  ButtonRenderMode,
-  ButtonRenderModeKind,
-  ExtractedPost,
-  PostActionKind,
+import {
+  actionTargetKey,
+  type ActionButtonReplacer,
+  type ActionButtonSpec,
+  type ActionDirection,
+  type ActionError,
+  type ActionErrorKind,
+  type ActionKind,
+  type ActionTarget,
+  type ButtonRenderMode,
+  type ButtonRenderModeKind,
 } from "../core";
 import { getMessage, type MessageKey } from "../i18n";
 import { hideFailureNoticeOf, showFailureNotice } from "./failure-notice";
@@ -64,6 +65,59 @@ const ERROR_MESSAGE_KEYS: Readonly<Record<ActionErrorKind, MessageKey>> = {
 };
 
 /**
+ * The wording for a failure of `kind` of `action`.
+ *
+ * Only "not found" depends on what the action is aimed at: it is the target
+ * itself that the home instance could not find, a post or an account.
+ */
+function errorMessageKey(action: ActionKind, kind: ActionErrorKind): MessageKey {
+  if (kind === "not-found" && action === "follow") return "actionErrorAccountNotFound";
+  return ERROR_MESSAGE_KEYS[kind];
+}
+
+/**
+ * The host's own text of each button whose text {@link setButtonText} replaced,
+ * with the node holding it.
+ */
+const hostButtonTexts = new WeakMap<HTMLElement, { node: Text; text: string }>();
+
+/**
+ * The text node that carries a button's label: the last one with any text in it
+ * outside an icon. Mastodon writes the label straight into the button, into a
+ * span of its own, or after a logo, and in every case it comes last.
+ */
+function findLabelNode(button: HTMLElement): Text | null {
+  const walker = button.ownerDocument.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+  let found: Text | null = null;
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (!(node instanceof Text) || node.data.trim() === "") continue;
+    if (node.parentElement?.closest("svg") != null) continue;
+    found = node;
+  }
+  return found;
+}
+
+/**
+ * Shows `text` on `button` in place of its label, or the host's own label again
+ * for `null`.
+ *
+ * Rewrites the data of the label's text node rather than replacing the node,
+ * which the content script's `MutationObserver`, watching `childList` alone,
+ * would take for the host redrawing the page.
+ */
+function setButtonText(button: HTMLElement, text: string | null): void {
+  let host = hostButtonTexts.get(button);
+  if (host === undefined) {
+    if (text === null) return;
+    const node = findLabelNode(button);
+    if (node === null) return;
+    host = { node, text: node.data };
+    hostButtonTexts.set(button, host);
+  }
+  host.node.data = text ?? host.text;
+}
+
+/**
  * Shows one substituted button's action state on the button itself (spec 3.8).
  *
  * The look is carried by two attributes that `content.css` selects on, rather than
@@ -103,10 +157,11 @@ class ActionButtonStateDisplay {
   private readonly restingDescription: string;
   private running = false;
   private active: boolean;
+  private pendingApproval: boolean;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
-    postUrl: string,
+    targetKey: string,
     button: HTMLElement,
     action: ActionButtonSpec,
     replacer: ActionButtonReplacer,
@@ -114,7 +169,7 @@ class ActionButtonStateDisplay {
     this.button = button;
     this.action = action;
     this.replacer = replacer;
-    this.noticeOwner = `${action.kind} ${postUrl}`;
+    this.noticeOwner = `${action.kind} ${targetKey}`;
     // The button is copied from a host one and inherits its label, which claims
     // the action happens on the target instance. Say where it actually runs, so
     // the change is conveyed to assistive technology too and not by the underline
@@ -126,8 +181,25 @@ class ActionButtonStateDisplay {
     // A button built for a re-render takes over a state its predecessor left on
     // the post, so it starts out showing it rather than at rest.
     this.active = action.initiallyActive;
+    this.pendingApproval =
+      action.initiallyActive && (action.initiallyPendingApproval ?? false);
     this.showActiveState();
     this.settle();
+  }
+
+  /**
+   * Whether this button, at rest, shows the state `action` says the target is in.
+   *
+   * A button in the middle of a click counts as showing it: the click is about to
+   * say where the action ended up, and rebuilding the button would lose that.
+   */
+  showsStateOf(action: ActionButtonSpec): boolean {
+    if (this.running) return true;
+    return (
+      this.active === action.initiallyActive &&
+      this.pendingApproval ===
+        (action.initiallyActive && (action.initiallyPendingApproval ?? false))
+    );
   }
 
   /** Runs the action, showing it in flight and then reporting how it ended. */
@@ -147,7 +219,7 @@ class ActionButtonStateDisplay {
 
     this.running = false;
     if (result.ok) {
-      this.showSuccess(result.active);
+      this.showSuccess(result.active, result.pendingApproval ?? false);
     } else {
       this.showFailure(result.error);
     }
@@ -156,21 +228,27 @@ class ActionButtonStateDisplay {
   /**
    * @param active The state the post ended up in, or `null` if the action leaves
    *   none on it.
+   * @param pendingApproval Whether an active action still awaits approval.
    */
-  private showSuccess(active: boolean | null): void {
+  private showSuccess(active: boolean | null, pendingApproval: boolean): void {
     this.button.removeAttribute(PROGRESS_ATTRIBUTE);
     if (active === null) {
       this.settle();
       return;
     }
     this.active = active;
+    this.pendingApproval = active && pendingApproval;
     this.showActiveState();
     // Says what was just done; the wording for the state itself follows. Which of
     // the two it was is read from the state reached, not from the direction asked
     // for, so the button never claims to have changed something it did not.
     this.describe(
       getMessage(
-        active ? "actionStateSucceeded" : "actionStateUndone",
+        !active
+          ? "actionStateUndone"
+          : this.pendingApproval
+            ? "actionStateRequested"
+            : "actionStateSucceeded",
         this.action.label,
       ),
     );
@@ -186,6 +264,13 @@ class ActionButtonStateDisplay {
       this.button.removeAttribute(ACTIVE_ATTRIBUTE);
     }
     this.replacer.setActionButtonActive(this.button, this.active);
+    const texts = this.action.activeTexts;
+    if (texts !== undefined) {
+      setButtonText(
+        this.button,
+        !this.active ? null : this.pendingApproval ? texts.pendingApproval : texts.active,
+      );
+    }
   }
 
   private showFailure(error: ActionError): void {
@@ -195,7 +280,10 @@ class ActionButtonStateDisplay {
       `[content] Action failed: ${this.action.kind} (${error.kind}) ${error.message}`,
     );
     this.button.setAttribute(PROGRESS_ATTRIBUTE, "failed");
-    const description = getMessage(ERROR_MESSAGE_KEYS[error.kind], this.action.label);
+    const description = getMessage(
+      errorMessageKey(this.action.kind, error.kind),
+      this.action.label,
+    );
     this.describe(description);
     showFailureNotice(this.noticeOwner, description, FAILURE_DISPLAY_MS);
     this.settleAfter(FAILURE_DISPLAY_MS);
@@ -205,9 +293,12 @@ class ActionButtonStateDisplay {
   private settle(): void {
     this.button.removeAttribute(PROGRESS_ATTRIBUTE);
     this.describe(
-      this.active
-        ? getMessage("actionStateActive", this.action.label)
-        : this.restingDescription,
+      !this.active
+        ? this.restingDescription
+        : getMessage(
+            this.pendingApproval ? "actionStatePendingApproval" : "actionStateActive",
+            this.action.label,
+          ),
     );
   }
 
@@ -237,6 +328,19 @@ class ActionButtonStateDisplay {
   }
 }
 
+/** A button one render placed, with what shows its state. */
+interface PlacedButton {
+  readonly element: HTMLElement;
+  readonly stateDisplay: ActionButtonStateDisplay;
+}
+
+/** What one render placed on a target. */
+interface Placement {
+  /** {@link actionTargetKey} of the target the buttons were placed for. */
+  readonly targetKey: string;
+  readonly buttons: ReadonlyMap<ActionKind, PlacedButton>;
+}
+
 /**
  * Button render mode that substitutes the host's action buttons and marks each one
  * with an accent underline.
@@ -258,14 +362,15 @@ export class ReplaceUnderlineButtonRenderMode implements ButtonRenderMode {
   private readonly replacer: ActionButtonReplacer;
 
   /**
-   * The buttons the latest render of each post placed, keyed by the post's
-   * insertion target, which stays the same element for as long as the host keeps
-   * showing the post.
+   * What the latest render of each target placed, keyed by the target's insertion
+   * target, which stays the same element for as long as the host keeps showing
+   * the target.
+   *
+   * The target's key is kept with it because the host may go on using the same
+   * element for another target: Mastodon keeps the profile header's buttons when
+   * the user moves from one profile to another.
    */
-  private readonly placements = new WeakMap<
-    HTMLElement,
-    ReadonlyMap<PostActionKind, HTMLElement>
-  >();
+  private readonly placements = new WeakMap<HTMLElement, Placement>();
 
   constructor(replacer: ActionButtonReplacer) {
     this.replacer = replacer;
@@ -292,26 +397,27 @@ export class ReplaceUnderlineButtonRenderMode implements ButtonRenderMode {
    * it, and a second click goes the same way as the first, which an idempotent
    * action makes harmless.
    */
-  render(post: ExtractedPost, actions: readonly ActionButtonSpec[]): void {
+  render(post: ActionTarget, actions: readonly ActionButtonSpec[]): void {
     if (this.isRenderedAsBefore(post, actions)) return;
     this.clear(post);
 
-    const placed = new Map<PostActionKind, HTMLElement>();
-    this.placements.set(post.insertionTarget, placed);
+    const targetKey = actionTargetKey(post);
+    const placed = new Map<ActionKind, PlacedButton>();
+    this.placements.set(post.insertionTarget, { targetKey, buttons: placed });
     for (const action of actions) {
       // Every offered action has a host button standing for it, so a missing one
       // means this post does not carry that action at all and it is left out.
       const button = this.replacer.replaceActionButton(post, action.kind);
       if (button === null) continue;
-      placed.set(action.kind, button);
 
       button.classList.add(UNDERLINE_BUTTON_CLASS);
       const stateDisplay = new ActionButtonStateDisplay(
-        post.postUrl,
+        targetKey,
         button,
         action,
         this.replacer,
       );
+      placed.set(action.kind, { element: button, stateDisplay });
 
       for (const type of SWALLOWED_EVENT_TYPES) {
         button.addEventListener(type, (event) => {
@@ -334,31 +440,41 @@ export class ReplaceUnderlineButtonRenderMode implements ButtonRenderMode {
 
   /**
    * Whether every button the latest render placed on `post` still stands in for
-   * the host's, for the same actions, with no host button having turned up since
-   * for an action that had none then.
+   * the host's, for the same target and actions, showing the state each action is
+   * known to be in, with no host button having turned up since for an action that
+   * had none then.
+   *
+   * The state is compared because one target can be shown in more than one place
+   * (the profile header draws its follow button twice), and acting through one of
+   * them leaves the others showing the old state until they are rebuilt.
    */
   private isRenderedAsBefore(
-    post: ExtractedPost,
+    post: ActionTarget,
     actions: readonly ActionButtonSpec[],
   ): boolean {
-    const placed = this.placements.get(post.insertionTarget);
-    if (placed === undefined) return false;
+    const placement = this.placements.get(post.insertionTarget);
+    if (placement === undefined) return false;
+    if (placement.targetKey !== actionTargetKey(post)) return false;
+    const placed = placement.buttons;
     const offeredKinds = new Set(actions.map((action) => action.kind));
     for (const kind of placed.keys()) {
       if (!offeredKinds.has(kind)) return false;
     }
-    for (const kind of offeredKinds) {
-      const button = placed.get(kind);
+    for (const action of actions) {
+      const button = placed.get(action.kind);
       if (button === undefined) {
-        if (post.existingButtons[kind] !== undefined) return false;
-      } else if (!this.replacer.isSubstituteInPlace(post, kind, button)) {
+        if (post.existingButtons[action.kind] !== undefined) return false;
+      } else if (
+        !this.replacer.isSubstituteInPlace(post, action.kind, button.element) ||
+        !button.stateDisplay.showsStateOf(action)
+      ) {
         return false;
       }
     }
     return true;
   }
 
-  clear(post: ExtractedPost): void {
+  clear(post: ActionTarget): void {
     this.placements.delete(post.insertionTarget);
     this.replacer.restoreActionButtons(post);
   }
