@@ -1,11 +1,17 @@
-import type { ButtonKind, ExtractedPost } from "../core";
-import type { ActionButtonReplacer, PageAdapter } from "../core";
+import type { ActionTarget, ButtonKind, ExtractedAccount, ExtractedPost } from "../core";
+import type { AccountExtractor, ActionButtonReplacer, PageAdapter } from "../core";
+import { actionTargetKey } from "../core";
 import {
   isExtensionButton,
   isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
+import {
+  extractPeerTubeChannels,
+  neutralizePeerTubeSubscribeButton,
+  setPeerTubeSubscribeButtonActive,
+} from "./peertube-account-follow";
 
 /**
  * Selects what PeerTube's client writes into the head of every page
@@ -59,7 +65,9 @@ function currentVideoUrl(): string | null {
 
 /** What a substitute was made from, for {@link PeerTubePageAdapter.isSubstituteInPlace}. */
 interface SubstituteOrigin {
-  readonly postUrl: string;
+  /** The {@link actionTargetKey} of the video or channel it was made for. */
+  readonly target: string;
+  readonly kind: ButtonKind;
   /** The host button's text, its count of likes, when the copy was made. */
   readonly hostText: string;
 }
@@ -76,18 +84,26 @@ interface SubstituteOrigin {
  * action bar has a counterpart among the extension's actions, so only that button
  * is replaced.
  *
+ * Also extracts the channels the client offers to subscribe to (see
+ * {@link extractPeerTubeChannels}), whose subscribe buttons are substituted
+ * with follow buttons the same way.
+ *
  * Written against the sources of PeerTube's `develop` branch, and checked on
  * peertube.org (9.0.1), video.retroedge.tech (5.2.1), hpstube.fr (4.2.2) and
  * peertube.communecter.org (3.2.1). The like button has kept its markup since
  * video.veloma.org's 2.3.0.
  */
-export class PeerTubePageAdapter implements PageAdapter, ActionButtonReplacer {
+export class PeerTubePageAdapter
+  implements PageAdapter, ActionButtonReplacer, AccountExtractor
+{
   private signedIn: boolean | undefined;
 
   /**
-   * The video and count each substitute was made for. Kept here because PeerTube
-   * reuses the same action bar, and the same like button, for the next video it
-   * shows, so a substitute still in place may stand for a video no longer shown.
+   * The video or channel, and the count, each substitute was made for. Kept here
+   * because PeerTube reuses the same action bar, and the same like button, for
+   * the next video it shows, so a substitute still in place may stand for a video
+   * no longer shown. The same goes for the subscribe button under the player, and
+   * for the one of a channel's page when it moves to another channel.
    */
   private readonly substituteOrigins = new WeakMap<HTMLElement, SubstituteOrigin>();
 
@@ -124,45 +140,56 @@ export class PeerTubePageAdapter implements PageAdapter, ActionButtonReplacer {
     return [{ postUrl, existingButtons, insertionTarget: actionBar }];
   }
 
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
+  extractAccounts(): ExtractedAccount[] {
+    return extractPeerTubeChannels();
+  }
+
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null {
     const original = post.existingButtons[kind];
     if (original === undefined) return null;
     const substitute = substituteHostButton(original, kind, (copy) => {
-      // The copy says nothing about whether the home account likes the video, so
-      // it starts out as not liked whatever the host showed.
-      showLiked(copy, false);
+      if (kind === "follow") neutralizePeerTubeSubscribeButton(copy);
+      // The copy says nothing about whether the home account likes the video or
+      // follows the channel, so it starts out as not doing so whatever the host
+      // showed.
+      showActive(copy, kind, false);
     });
     if (substitute !== null) {
       this.substituteOrigins.set(substitute, {
-        postUrl: post.postUrl,
+        target: actionTargetKey(post),
+        kind,
         hostText: original.textContent ?? "",
       });
     }
     return substitute;
   }
 
-  /** Gives the button the look PeerTube gives a video the viewer likes. */
+  /**
+   * Gives the button the look PeerTube gives a video the viewer likes, or a
+   * channel the viewer subscribes to.
+   */
   setActionButtonActive(button: HTMLElement, active: boolean): void {
-    showLiked(button, active);
+    const origin = this.substituteOrigins.get(button);
+    if (origin !== undefined) showActive(button, origin.kind, active);
   }
 
   /**
-   * Also requires the page to show the video, and the host button the count, the
-   * substitute was made for: moving to another video changes both without
-   * replacing the button.
+   * Also requires the page to show the video or channel, and the host button the
+   * count, the substitute was made for: moving to another video changes both
+   * without replacing the button.
    */
-  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+  isSubstituteInPlace(post: ActionTarget, kind: ButtonKind, button: HTMLElement): boolean {
     const original = post.existingButtons[kind];
     if (original === undefined || !isSubstituteInPlace(original, button)) return false;
     const origin = this.substituteOrigins.get(button);
     return (
       origin !== undefined &&
-      origin.postUrl === post.postUrl &&
+      origin.target === actionTargetKey(post) &&
       origin.hostText === (original.textContent ?? "")
     );
   }
 
-  restoreActionButtons(post: ExtractedPost): void {
+  restoreActionButtons(post: ActionTarget): void {
     restoreHostButtons(post);
   }
 }
@@ -176,6 +203,14 @@ function findHostLikeButton(actionBar: HTMLElement): HTMLElement | null {
     if (button instanceof HTMLElement && !isExtensionButton(button)) return button;
   }
   return null;
+}
+
+function showActive(button: HTMLElement, kind: ButtonKind, active: boolean): void {
+  if (kind === "follow") {
+    setPeerTubeSubscribeButtonActive(button, active);
+  } else {
+    showLiked(button, active);
+  }
 }
 
 function showLiked(button: HTMLElement, liked: boolean): void {
