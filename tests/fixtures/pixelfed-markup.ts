@@ -71,3 +71,48 @@ export function pixelfedPostModal(contents: string): string {
 
 /** A profile, which shows its posts as a grid of pictures without action buttons. */
 export const PIXELFED_PROFILE_PAGE = `<div class="flex min-h-dvh flex-col bg-bg text-ink"><main><div class="grid grid-cols-3"><a href="/p/suburbanindividual/1038150017690889213"><img alt=""></a></div></main></div>`;
+
+/** The follow button in each of its variants (`FollowButton.vue`), for an account not followed. */
+const FOLLOW_PILL = `<button type="button" class="inline-flex h-touch items-center justify-center rounded-full px-[18px] text-[15px] font-semibold bg-ink text-bg" aria-pressed="false">Follow</button>`;
+const FOLLOW_SMALL = `<button type="button" class="relative inline-flex h-[34px] shrink-0 items-center justify-center rounded-full px-4 text-small font-semibold before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-[''] bg-ink text-bg" aria-pressed="false">Follow</button>`;
+const FOLLOW_TEXT = `<button type="button" class="min-h-touch text-small font-semibold text-accent px-2" aria-pressed="false">Follow</button>`;
+
+/** The menu button beside a follow button. */
+const MORE_OPTIONS = `<span class="inline-flex"><button type="button" aria-label="More options" class="${ICON_BUTTON}" aria-haspopup="menu" aria-expanded="false">${icon(20)}<!----></button></span>`;
+
+/**
+ * The profile header of `@acct`, in the classic layout on a wide screen
+ * (`HeaderClassic.vue`).
+ */
+export function pixelfedProfileHeader(acct = "arcturus"): string {
+  return `<div class="flex flex-col pt-10"><header class="flex items-start gap-16 px-12 pb-11" data-hero-detail=""><img alt="" class="block shrink-0 rounded-full"><div class="flex min-w-0 flex-1 flex-col gap-3.5"><div class="flex min-w-0 flex-col gap-1"><h1 class="flex max-w-full min-w-0 items-center gap-1.5 font-display"><span class="min-w-0">arcturus</span><!----><!----></h1><p class="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute"><span class="wrap-anywhere">@${acct}</span><!----><!----></p></div><div class="flex items-center gap-2 flex-wrap">${FOLLOW_PILL}<!----><!----><div class="relative shrink-0">${MORE_OPTIONS}</div></div><div class="flex flex-col gap-1.5"><p>Happy hobby photographer. Say hi to <a href="/@ShoulderSeason">@ShoulderSeason</a></p></div></div></header></div>`;
+}
+
+/** The header of a post by `arcturus` (`PostDetailHeader.vue`), laid out side by side. */
+export const PIXELFED_POST_HEADER = `<header class="flex shrink-0 items-center gap-2.5 h-16 border-b border-line pr-2 pl-4" data-post-header=""><a href="/@arcturus" class="shrink-0 rounded-full" aria-label="arcturus"><img alt=""></a><div class="flex min-w-0 flex-1 flex-col"><a href="/@arcturus" class="truncate leading-[18px] font-semibold" aria-label="arcturus, arcturus" aria-expanded="false" data-account-hover="" data-acct="arcturus">arcturus</a><!----><!----><!----></div>${FOLLOW_TEXT}${MORE_OPTIONS}<!----><!----></header>`;
+
+/**
+ * The card shown while hovering over the name of `@acct` (`profile/AccountCard.vue`),
+ * teleported into the body.
+ *
+ * @param movedTo The account it moved to, if it did.
+ */
+export function pixelfedAccountHoverCard(acct = "arcturus", movedTo?: string): string {
+  const moved =
+    movedTo === undefined
+      ? "<!---->"
+      : `<div class="flex flex-col gap-2.5 rounded-[14px] bg-tile p-3" data-account-card-moved=""><p>Moved to <b class="font-semibold">@${movedTo}</b></p><a href="/@${movedTo}">View</a></div>`;
+  return `<div role="dialog" aria-label="arcturus" class="fixed z-[70]" style="left: 838px; top: 149.5px; width: 320px;"><div class="flex flex-col gap-3 text-left text-ink normal-case w-[320px] rounded-[20px] border border-line bg-surface p-4 shadow-dock" data-account-card="">${moved}<div class="flex flex-col gap-3"><div class="flex items-start justify-between gap-3"><a href="/@${acct}" class="shrink-0 rounded-full" aria-label="View ${acct}"><img alt=""></a>${FOLLOW_SMALL}</div><div class="flex min-w-0 flex-col gap-0.5"><a href="/@${acct}" class="flex max-w-full min-w-0 items-center gap-1.5 self-start hover:underline"><b class="truncate">arcturus</b></a><p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-mute"><span class="wrap-anywhere"> @${acct} <!----></span></p></div></div></div></div>`;
+}
+
+/** A member of a starter kit, shown as a card (`KitMemberCard.vue`). */
+function kitMember(acct: string): string {
+  return `<div class="flex min-w-0 flex-col gap-3 rounded-[18px] border border-line p-3 flex-1" data-kit-member=""><div class="flex items-center gap-2.5"><a href="/@${acct}" class="shrink-0" aria-label="${acct}"><img alt=""></a><span class="flex min-w-0 flex-1 flex-col"><a href="/@${acct}" class="truncate font-semibold"><bdi>Member</bdi></a><span class="truncate text-caption text-mute">@${acct}</span></span>${FOLLOW_SMALL}</div><a href="/@${acct}" class="block overflow-hidden rounded-[10px]" tabindex="-1" aria-hidden="true"></a></div>`;
+}
+
+/**
+ * The page of a starter kit, with a member of the server's own and one of
+ * another server's, and the tag filters of the kits' page, which carry
+ * `aria-pressed` as well.
+ */
+export const PIXELFED_KIT_PAGE = `<div class="flex min-h-dvh flex-col bg-bg text-ink"><main><div class="flex gap-2"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">#photography</button></div><div class="grid grid-cols-2">${kitMember("ShoulderSeason")}${kitMember("bluejay@ohai.social")}</div></main></div>`;
