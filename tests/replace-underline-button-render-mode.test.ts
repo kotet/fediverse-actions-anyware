@@ -6,7 +6,9 @@ import type {
   ActionDirection,
   ActionErrorKind,
   ActionResult,
+  ActionTarget,
   ButtonKind,
+  ExtractedAccount,
   ExtractedPost,
   PostActionKind,
 } from "../src/core";
@@ -32,21 +34,27 @@ class FakeActionButtonReplacer implements ActionButtonReplacer {
     this.missingKinds = new Set(missingKinds);
   }
 
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null {
     if (this.missingKinds.has(kind)) return null;
     this.replacedKinds.push(kind);
-    const button = document.createElement("button");
-    button.type = "button";
+    const button = this.createButton();
     post.insertionTarget.append(button);
     return button;
   }
 
+  /** Makes the button standing in for a host one. A plain icon button by default. */
+  protected createButton(): HTMLElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    return button;
+  }
+
   /** A placed button counts as in place for as long as it is in the action bar. */
-  isSubstituteInPlace(post: ExtractedPost, _kind: ButtonKind, button: HTMLElement): boolean {
+  isSubstituteInPlace(post: ActionTarget, _kind: ButtonKind, button: HTMLElement): boolean {
     return button.parentElement === post.insertionTarget;
   }
 
-  restoreActionButtons(post: ExtractedPost): void {
+  restoreActionButtons(post: ActionTarget): void {
     this.restoreCallCount += 1;
     post.insertionTarget.replaceChildren();
   }
@@ -121,7 +129,7 @@ function clickCounts(actions: readonly SpiedAction[]): number[] {
   return actions.map((action) => action.onClick.mock.calls.length);
 }
 
-function buttonsIn(post: ExtractedPost): HTMLButtonElement[] {
+function buttonsIn(post: ActionTarget): HTMLButtonElement[] {
   return Array.from(post.insertionTarget.querySelectorAll("button"));
 }
 
@@ -649,5 +657,188 @@ describe("ReplaceUnderlineButtonRenderMode", () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(action.onClick).toHaveBeenCalledWith("undo");
     });
+  });
+});
+
+describe("ReplaceUnderlineButtonRenderMode with a follow button", () => {
+  const SUCCESS_MESSAGE_MS = 4000;
+  const FAILURE_DISPLAY_MS = 8000;
+
+  /**
+   * Stands in for a page adapter whose follow button names its action in words
+   * after an icon, as Mastodon 5's does.
+   */
+  class LabelledButtonReplacer extends FakeActionButtonReplacer {
+    protected override createButton(): HTMLElement {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = '<svg><title>icon</title></svg><span class="label">Follow</span>';
+      return button;
+    }
+  }
+
+  function createAccount(acct = "someone@remote.example"): ExtractedAccount {
+    const holder = document.createElement("div");
+    document.body.append(holder);
+    return { acct, existingButtons: {}, insertionTarget: holder };
+  }
+
+  function followAction(
+    result: ActionResult | ((direction: ActionDirection) => ActionResult),
+    initially: { active?: boolean; pendingApproval?: boolean } = {},
+  ): SpiedAction {
+    return {
+      kind: "follow",
+      label: "follow",
+      initiallyActive: initially.active ?? false,
+      initiallyPendingApproval: initially.pendingApproval ?? false,
+      activeTexts: { active: "Following", pendingApproval: "Requested" },
+      onPressStart: vi.fn<() => void>(),
+      onClick: vi.fn<(direction: ActionDirection) => Promise<ActionResult>>(
+        async (direction) => (typeof result === "function" ? result(direction) : result),
+      ),
+    };
+  }
+
+  function render(
+    action: ActionButtonSpec,
+    target: ExtractedAccount = createAccount(),
+    mode = new ReplaceUnderlineButtonRenderMode(new LabelledButtonReplacer()),
+  ): HTMLButtonElement {
+    mode.render(target, [action]);
+    const button = buttonsIn(target)[0];
+    if (button === undefined) throw new Error("no button was rendered");
+    return button;
+  }
+
+  function labelOf(button: HTMLElement): string {
+    return button.querySelector(".label")?.textContent ?? "";
+  }
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    vi.stubGlobal("browser", {
+      i18n: {
+        getMessage: (key: string, substitutions?: string | string[]): string =>
+          `${key}:${String(substitutions)}`,
+      },
+    });
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the host's text while the account is not followed", () => {
+    const button = render(followAction({ ok: true, active: true }));
+    expect(labelOf(button)).toBe("Follow");
+    expect(button.title).toBe("actionButtonHomeAccountTitle:follow");
+  });
+
+  it("says Following once followed, and the host's text again once unfollowed", async () => {
+    const button = render(
+      followAction((direction) => ({ ok: true, active: direction === "apply" })),
+    );
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(labelOf(button)).toBe("Following");
+    expect(button.hasAttribute("data-faa-active")).toBe(true);
+
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(labelOf(button)).toBe("Follow");
+    expect(button.hasAttribute("data-faa-active")).toBe(false);
+  });
+
+  it("keeps the icon when it changes the text", async () => {
+    const button = render(followAction({ ok: true, active: true }));
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(button.querySelector("svg title")?.textContent).toBe("icon");
+  });
+
+  it("changes the text without adding or removing nodes", async () => {
+    const button = render(followAction({ ok: true, active: true }));
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((batch) => records.push(...batch));
+    observer.observe(document.body, { childList: true, subtree: true });
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    records.push(...observer.takeRecords());
+    observer.disconnect();
+    expect(labelOf(button)).toBe("Following");
+    expect(records).toEqual([]);
+  });
+
+  it("shows a request awaiting approval as active, with words of its own", async () => {
+    const button = render(followAction({ ok: true, active: true, pendingApproval: true }));
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(labelOf(button)).toBe("Requested");
+    expect(button.hasAttribute("data-faa-active")).toBe(true);
+    expect(button.title).toBe("actionStateRequested:follow");
+
+    await vi.advanceTimersByTimeAsync(SUCCESS_MESSAGE_MS);
+    expect(button.title).toBe("actionStatePendingApproval:follow");
+  });
+
+  it("withdraws a request awaiting approval on the next click", async () => {
+    const action = followAction({ ok: true, active: false }, {
+      active: true,
+      pendingApproval: true,
+    });
+    const button = render(action);
+    expect(labelOf(button)).toBe("Requested");
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(action.onClick).toHaveBeenCalledWith("undo");
+    expect(labelOf(button)).toBe("Follow");
+  });
+
+  it("says the account, not a post, was not found", async () => {
+    const button = render(
+      followAction({ ok: false, error: { kind: "not-found", message: "Account not found" } }),
+    );
+    button.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(button.title).toBe("actionErrorAccountNotFound:follow");
+    await vi.advanceTimersByTimeAsync(FAILURE_DISPLAY_MS);
+  });
+
+  it("rebuilds a button that shows a state other than the one now known", async () => {
+    const mode = new ReplaceUnderlineButtonRenderMode(new LabelledButtonReplacer());
+    const target = createAccount();
+    const first = render(followAction({ ok: true, active: true }), target, mode);
+
+    // Another copy of the same account was followed; this one is told so.
+    const second = render(followAction({ ok: true, active: true }, { active: true }), target, mode);
+    expect(second).not.toBe(first);
+    expect(labelOf(second)).toBe("Following");
+  });
+
+  it("leaves alone a button that already shows the state now known", async () => {
+    const mode = new ReplaceUnderlineButtonRenderMode(new LabelledButtonReplacer());
+    const target = createAccount();
+    const first = render(followAction({ ok: true, active: true }), target, mode);
+    first.click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const second = render(followAction({ ok: true, active: true }, { active: true }), target, mode);
+    expect(second).toBe(first);
+  });
+
+  it("rebuilds when the host goes on using the same place for another account", () => {
+    const mode = new ReplaceUnderlineButtonRenderMode(new LabelledButtonReplacer());
+    const target = createAccount("first@remote.example");
+    const first = render(followAction({ ok: true, active: true }), target, mode);
+    const second = render(
+      followAction({ ok: true, active: true }),
+      { ...target, acct: "second@remote.example" },
+      mode,
+    );
+    expect(second).not.toBe(first);
   });
 });

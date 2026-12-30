@@ -6,7 +6,7 @@ Test account
 
 How to test
 1. Open the extension popup from the toolbar (on Android: menu > Extensions),
-   press "Add Account", keep "Mastodon" as the type, enter "mastodon.kotet.jp" as the instance and press
+   press "Add Account", keep "Mastodon", enter "mastodon.kotet.jp" and press
    "Add". A tab opens on mastodon.kotet.jp; sign in with the account above and
    authorize the app. "Account successfully added." is shown, and the account
    appears in the popup as "mastodon / Authenticated".
@@ -23,9 +23,9 @@ How to test
    bookmark behave the same way.
 5. Press the reply button. A new tab opens with the same post on
    mastodon.kotet.jp, where the reply can be written.
-6. On a page of mastodon.kotet.jp itself, where the browser is now signed in,
-   the extension adds nothing: the page's own buttons already act as the
-   signed-in account.
+6. On https://mastodon.archive.org/@internetarchive the Follow button is
+   replaced too; pressing it follows the account and it reads "Following".
+7. On mastodon.kotet.jp (now signed in) the extension adds nothing.
 
 Why content_scripts.matches is <all_urls>
 Mastodon runs on thousands of independent instances, and the extension is meant
@@ -44,10 +44,10 @@ This is declared in data_collection_permissions as the required types
   Signing out deletes the token; removing the account deletes all stored
   credentials.
 - browsingActivity: when the user presses one of the extension's buttons, the
-  URL of that post is sent to the home instance (GET /api/v2/search with
-  resolve=true) so the post can be looked up there, followed by the action
-  itself. The lookup starts on mousedown to save time, so the URL is sent as
-  soon as the button is pressed, even if the click is not completed.
+  URL of that post, or the address (user@domain) of that account for a follow
+  button, is sent to the home instance (GET /api/v2/search, resolve=true) to
+  look it up there, then the action runs. The lookup starts on mousedown,
+  so it is sent even if the click is not completed.
 
 Source code
 The submitted package is built from the attached source archive with the

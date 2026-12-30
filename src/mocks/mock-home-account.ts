@@ -1,4 +1,5 @@
 import type {
+  AccountActionKind,
   ActionDirection,
   ActionResult,
   ApiActionKind,
@@ -78,6 +79,25 @@ export class MockHomeAccount implements HomeAccount {
       };
     }
     return { ok: true, active: null };
+  }
+
+  async performAccountAction(
+    action: AccountActionKind,
+    direction: ActionDirection,
+    acct: string,
+  ): Promise<ActionResult> {
+    console.log(`[mock] account action: ${action} ${direction}, acct: ${acct}`);
+    if (this.failActions) {
+      return {
+        ok: false,
+        error: { kind: "failed", message: "[mock] account action failed" },
+      };
+    }
+    return { ok: true, active: direction === "apply" };
+  }
+
+  async startResolvingAccount(acct: string): Promise<void> {
+    console.log(`[mock] startResolvingAccount: ${acct}`);
   }
 
   async startResolvingPost(postUrl: string): Promise<void> {

@@ -144,6 +144,15 @@
   "actionLabelBookmark": {
     "message": "ブックマーク"
   },
+  "actionLabelFollow": {
+    "message": "フォロー"
+  },
+  "followButtonTextFollowing": {
+    "message": "フォロー中"
+  },
+  "followButtonTextRequested": {
+    "message": "リクエスト中"
+  },
   "actionButtonHomeAccountTitle": {
     "message": "$ACTION$（ホームアカウントで実行）",
     "placeholders": {
@@ -176,8 +185,24 @@
       }
     }
   },
+  "actionStateRequested": {
+    "message": "$ACTION$をホームアカウントでリクエストしました（承認待ち）",
+    "placeholders": {
+      "action": {
+        "content": "$1"
+      }
+    }
+  },
   "actionStateActive": {
     "message": "$ACTION$済み（ホームアカウント）",
+    "placeholders": {
+      "action": {
+        "content": "$1"
+      }
+    }
+  },
+  "actionStatePendingApproval": {
+    "message": "$ACTION$の承認待ち（ホームアカウント）",
     "placeholders": {
       "action": {
         "content": "$1"
@@ -202,6 +227,14 @@
   },
   "actionErrorNotFound": {
     "message": "$ACTION$に失敗しました: 投稿がホームインスタンスで見つかりません",
+    "placeholders": {
+      "action": {
+        "content": "$1"
+      }
+    }
+  },
+  "actionErrorAccountNotFound": {
+    "message": "$ACTION$に失敗しました: アカウントがホームインスタンスで見つかりません",
     "placeholders": {
       "action": {
         "content": "$1"

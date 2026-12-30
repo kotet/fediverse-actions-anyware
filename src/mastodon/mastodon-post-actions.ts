@@ -5,7 +5,9 @@ import type {
   AuthState,
   ResolveResult,
 } from "../core/types";
+import { forgetRememberedAccountResolutions } from "./mastodon-account-actions";
 import { loadMastodonCredentials } from "./mastodon-credentials";
+import { ResolutionCache } from "./mastodon-resolution-cache";
 import {
   readActionState,
   requestStatusAction,
@@ -42,53 +44,18 @@ interface ResolvedStatus {
   readonly acct: string;
 }
 
+/** Posts already resolved, or being resolved, on each account's home instance. */
+const statusResolutions = new ResolutionCache<ResolvedStatus>();
+
 /**
- * Resolutions already made, so acting on the same post again (undoing what was
- * just done, most of all) costs one round trip instead of two.
+ * Forgets every remembered resolution of a post or an account.
  *
- * Only identity is kept, never the action state fields the same response carries:
- * those go stale, whereas where a post lives on the instance does not. The map is
- * lost whenever the background script is unloaded, which costs nothing but the
- * saved round trip.
- */
-const rememberedResolutions = new Map<string, ResolvedStatus>();
-
-/**
- * Resolutions still on their way, so a click landing during the one its own press
- * started waits for that instead of asking the instance a second time.
- */
-const resolutionsInFlight = new Map<string, Promise<ResolvedStatus | null>>();
-
-/**
- * How many resolutions are remembered at once.
- *
- * Bounded because a timeline scrolled for long enough would otherwise keep every
- * post ever acted on.
- */
-const MAX_REMEMBERED_RESOLUTIONS = 200;
-
-/** Keyed by account as well as post, since each account resolves to its own instance. */
-function resolutionKey(accountId: string, postUrl: string): string {
-  return `${accountId}\n${postUrl}`;
-}
-
-function rememberResolution(key: string, resolved: ResolvedStatus): void {
-  // A Map yields its keys in insertion order, so the first one is the oldest.
-  if (rememberedResolutions.size >= MAX_REMEMBERED_RESOLUTIONS) {
-    const oldest = rememberedResolutions.keys().next();
-    if (!oldest.done) rememberedResolutions.delete(oldest.value);
-  }
-  rememberedResolutions.set(key, resolved);
-}
-
-/**
- * Forgets every remembered resolution.
- *
- * The map only saves a round trip, so emptying it changes nothing but latency.
- * Exists so that a test can start from a cold cache.
+ * The caches only save a round trip, so emptying them changes nothing but
+ * latency. Exists so that a test can start from a cold cache.
  */
 export function forgetRememberedResolutions(): void {
-  rememberedResolutions.clear();
+  statusResolutions.clear();
+  forgetRememberedAccountResolutions();
 }
 
 /**
@@ -104,26 +71,11 @@ async function resolveStatus(
   accountId: string,
   postUrl: string,
 ): Promise<ResolvedStatus | null> {
-  const key = resolutionKey(accountId, postUrl);
-  const remembered = rememberedResolutions.get(key);
-  if (remembered !== undefined) return remembered;
-  const inFlight = resolutionsInFlight.get(key);
-  if (inFlight !== undefined) return await inFlight;
-
-  const resolution = searchStatus(instance, accessToken, postUrl).then(
-    (status) =>
-      status === null ? null : { id: status.id, acct: status.account.acct },
-  );
-  resolutionsInFlight.set(key, resolution);
-  try {
-    const resolved = await resolution;
-    // A post the instance does not know is not remembered: fetching it is exactly
-    // what `resolve=true` is asked to do, so the next attempt may well succeed.
-    if (resolved !== null) rememberResolution(key, resolved);
-    return resolved;
-  } finally {
-    resolutionsInFlight.delete(key);
-  }
+  // Keyed by account as well as post, since each account resolves to its own instance.
+  return await statusResolutions.resolve(`${accountId}\n${postUrl}`, async () => {
+    const status = await searchStatus(instance, accessToken, postUrl);
+    return status === null ? null : { id: status.id, acct: status.account.acct };
+  });
 }
 
 /** Reports whether an access token is stored for the account. Performs no network access. */

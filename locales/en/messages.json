@@ -68,6 +68,9 @@
   "actionLabelFavourite": { "message": "Favourite" },
   "actionLabelBoost": { "message": "Boost" },
   "actionLabelBookmark": { "message": "Bookmark" },
+  "actionLabelFollow": { "message": "Follow" },
+  "followButtonTextFollowing": { "message": "Following" },
+  "followButtonTextRequested": { "message": "Requested" },
   "actionButtonHomeAccountTitle": {
     "message": "$ACTION$ with your home account",
     "placeholders": {
@@ -92,8 +95,20 @@
       "action": { "content": "$1" }
     }
   },
+  "actionStateRequested": {
+    "message": "$ACTION$: requested with your home account, awaiting approval",
+    "placeholders": {
+      "action": { "content": "$1" }
+    }
+  },
   "actionStateActive": {
     "message": "$ACTION$: in effect on your home account",
+    "placeholders": {
+      "action": { "content": "$1" }
+    }
+  },
+  "actionStatePendingApproval": {
+    "message": "$ACTION$: awaiting approval for your home account",
     "placeholders": {
       "action": { "content": "$1" }
     }
@@ -112,6 +127,12 @@
   },
   "actionErrorNotFound": {
     "message": "$ACTION$ failed: the post was not found on your home instance",
+    "placeholders": {
+      "action": { "content": "$1" }
+    }
+  },
+  "actionErrorAccountNotFound": {
+    "message": "$ACTION$ failed: the account was not found on your home instance",
     "placeholders": {
       "action": { "content": "$1" }
     }

@@ -1,4 +1,9 @@
-import type { ButtonKind, ExtractedPost } from "./types";
+import type {
+  ActionTarget,
+  ButtonKind,
+  ExtractedAccount,
+  ExtractedPost,
+} from "./types";
 
 /**
  * Page adapter abstraction.
@@ -60,7 +65,7 @@ export interface ActionButtonReplacer {
    *
    * @returns The inserted element, or `null` if this post has no button of that kind.
    */
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null;
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null;
 
   /**
    * Whether `button`, returned by {@link replaceActionButton} for `kind` on an
@@ -73,13 +78,13 @@ export interface ActionButtonReplacer {
    * for nothing. What can undo a substitution is client-specific, so it is asked
    * here.
    */
-  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean;
+  isSubstituteInPlace(post: ActionTarget, kind: ButtonKind, button: HTMLElement): boolean;
 
   /**
    * Removes every element previously placed on `post`, restoring the host buttons.
    * Safe to call when nothing has been placed.
    */
-  restoreActionButtons(post: ExtractedPost): void;
+  restoreActionButtons(post: ActionTarget): void;
 
   /**
    * Gives a substituted button the look the target client uses for an action that
@@ -93,6 +98,33 @@ export interface ActionButtonReplacer {
    * @param button An element returned by {@link replaceActionButton}.
    */
   setActionButtonActive(button: HTMLElement, active: boolean): void;
+}
+
+/**
+ * Optional page adapter capability: finding the follow buttons of the accounts
+ * shown on the page.
+ *
+ * Only adapters whose target client shows such buttons, and shows next to each
+ * one enough to tell which account it follows, implement it.
+ */
+export interface AccountExtractor {
+  /**
+   * Extracts every place on the page that offers to follow an account.
+   *
+   * A follow button the client has disabled (an account that moved, or was
+   * suspended) is left out: the home instance would refuse to follow it as well.
+   *
+   * @returns Each place's account, its follow button under the `follow` kind, and
+   *   the element holding it.
+   */
+  extractAccounts(): ExtractedAccount[];
+}
+
+/** Determines whether an adapter can extract accounts, narrowing its type to use it. */
+export function supportsAccountExtraction(
+  adapter: PageAdapter,
+): adapter is PageAdapter & AccountExtractor {
+  return typeof (adapter as Partial<AccountExtractor>).extractAccounts === "function";
 }
 
 /**

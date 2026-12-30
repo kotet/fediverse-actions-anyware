@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { ButtonKind, ExtractedPost } from "../src/core";
+import type { ButtonKind, ExtractedAccount, ExtractedPost } from "../src/core";
 import { supportsActionButtonReplacement } from "../src/core";
 import { MastodonV3PublicLayoutPageAdapter } from "../src/page-adapters";
 import { APP_SHELL } from "./fixtures/status-page-markup";
-import { V3_PUBLIC_TIMELINE_PAGE, V3_STATUS_PAGE } from "./fixtures/v3-public-layout-markup";
+import {
+  V3_ACCOUNT_PAGE,
+  V3_LOCKED_ACCOUNT_PAGE,
+  V3_MOVED_ACCOUNT_PAGE,
+  V3_PUBLIC_TIMELINE_PAGE,
+  V3_STATUS_PAGE,
+} from "./fixtures/v3-public-layout-markup";
 
 /** Loads `markup` and returns the posts the adapter extracts from it. */
 function extractFrom(markup: string): ExtractedPost[] {
@@ -128,5 +134,45 @@ describe("MastodonV3PublicLayoutPageAdapter", () => {
     expect(supportsActionButtonReplacement(new MastodonV3PublicLayoutPageAdapter())).toBe(
       true,
     );
+  });
+});
+
+describe("MastodonV3PublicLayoutPageAdapter.extractAccounts", () => {
+  function extractAccountsFrom(markup: string): ExtractedAccount[] {
+    document.body.innerHTML = markup;
+    return new MastodonV3PublicLayoutPageAdapter().extractAccounts();
+  }
+
+  it.each([
+    ["an account page", V3_ACCOUNT_PAGE],
+    ["an account page of a locked account", V3_LOCKED_ACCOUNT_PAGE],
+  ])("extracts the header's follow link on %s", (_case, markup) => {
+    const accounts = extractAccountsFrom(markup);
+    expect(accounts.map((account) => account.acct)).toEqual(["noellabo@fedibird.com"]);
+    expect(accounts[0]?.existingButtons.follow?.getAttribute("href")).toBe(
+      "/users/noellabo/remote_follow",
+    );
+  });
+
+  it("finds nothing to follow for an account that moved", () => {
+    expect(extractAccountsFrom(V3_MOVED_ACCOUNT_PAGE)).toEqual([]);
+  });
+
+  it("finds nothing to follow on a status page", () => {
+    expect(extractAccountsFrom(V3_STATUS_PAGE)).toEqual([]);
+  });
+
+  it("cuts the copy off from the remote follow page", () => {
+    const [account] = extractAccountsFrom(V3_ACCOUNT_PAGE);
+    if (account === undefined) throw new Error("fixture broken");
+    const copy = new MastodonV3PublicLayoutPageAdapter().replaceActionButton(
+      account,
+      "follow",
+    );
+    expect(copy?.hasAttribute("href")).toBe(false);
+    expect(copy?.classList).not.toContain("modal-button");
+    expect(copy?.getAttribute("role")).toBe("button");
+    expect(copy?.textContent).toBe("フォロー");
+    expect(account.existingButtons.follow?.style.display).toBe("none");
   });
 });

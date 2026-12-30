@@ -1,9 +1,9 @@
 import type {
   ActionDirection,
+  ActionKind,
   ActionResult,
+  ActionTarget,
   ButtonRenderModeKind,
-  ExtractedPost,
-  PostActionKind,
 } from "./types";
 
 /**
@@ -14,7 +14,7 @@ import type {
  */
 export interface ActionButtonSpec {
   /** The action kind. */
-  readonly kind: PostActionKind;
+  readonly kind: ActionKind;
   /** Label displayed on the button. */
   readonly label: string;
   /**
@@ -26,6 +26,25 @@ export interface ActionButtonSpec {
    * on screen.
    */
   readonly initiallyActive: boolean;
+  /**
+   * Whether the action, known to be active, is still awaiting the other side's
+   * approval (a follow request to a locked account). Taken as `false` when absent.
+   */
+  readonly initiallyPendingApproval?: boolean;
+  /**
+   * Text to show on the button in place of the host's own while the action is
+   * active, for a button that names its action in words rather than with an icon
+   * (the follow button). The host's text comes back once it is not.
+   *
+   * Absent for an icon button, whose look the underline and the host's own
+   * active style already change.
+   */
+  readonly activeTexts?: {
+    /** Shown while the action is in effect ("Following"). */
+    readonly active: string;
+    /** Shown while it awaits approval ("Requested"). */
+    readonly pendingApproval: string;
+  };
   /**
    * Handler called once the button has been pressed with the primary mouse button
    * but before it is clicked.
@@ -63,16 +82,17 @@ export interface ButtonRenderMode {
   readonly mode: ButtonRenderModeKind;
 
   /**
-   * Renders action buttons for a single post.
+   * Renders action buttons for a single post or account.
    *
    * May leave the buttons of an earlier render in place when nothing on the post
    * has changed since, so one instance must only be given actions bound to one
    * account. When the account may have changed, use a new instance.
    *
-   * @param post The target post (includes existing button elements and insertion target).
+   * @param target The target post or account (includes existing button elements
+   *   and insertion target).
    * @param actions List of action button specs to render.
    */
-  render(post: ExtractedPost, actions: readonly ActionButtonSpec[]): void;
+  render(target: ActionTarget, actions: readonly ActionButtonSpec[]): void;
 
   /**
    * Takes back everything an earlier render left on `post`, leaving the host page
@@ -81,5 +101,5 @@ export interface ButtonRenderMode {
    * A button left over from an earlier render still acts through the account that
    * was active back then, so the caller clears every post once no account may act.
    */
-  clear(post: ExtractedPost): void;
+  clear(target: ActionTarget): void;
 }

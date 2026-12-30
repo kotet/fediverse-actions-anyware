@@ -64,10 +64,30 @@
  * matching negative margin leaves the bar's margin box, and with it the layout
  * around the bar, as it was. On a bar that does not clip, the pair changes
  * nothing that can be seen.
+ *
+ * Mastodon's profile directory does the same to its follow buttons: each card
+ * wraps its button in `.account-card__actions__button`, which hides its overflow
+ * and is exactly as tall as the button (checked on mastodon.social, v5.0.4).
  */
-.status__action-bar:has(> .faa-button) {
+.status__action-bar:has(> .faa-button),
+.account-card__actions__button:has(> .faa-button) {
   padding-bottom: 3px !important;
   margin-bottom: -3px !important;
+}
+
+/*
+ * Room for the underline outside a button that clips its own content.
+ *
+ * Mastodon's `.button`, which its follow buttons are up to 4.6, hides its
+ * overflow to cut a long label short with an ellipsis, and the underline, being
+ * the button's own pseudo-element drawn below its box, is cut off with it
+ * (checked on mastodon.archive.org, v4.6.13). Clipping instead, with a margin as
+ * deep as the underline reaches below the box, shows the underline and keeps the
+ * ellipsis, which `text-overflow` draws for `clip` as for `hidden`.
+ */
+.button.faa-button {
+  overflow: clip !important;
+  overflow-clip-margin: 3px !important;
 }
 
 /*
