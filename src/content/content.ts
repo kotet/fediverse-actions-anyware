@@ -17,6 +17,7 @@ import {
   MastodonPageAdapter,
   MastodonV3PublicLayoutPageAdapter,
   MisskeyPageAdapter,
+  NodeBBPageAdapter,
   PeerTubePageAdapter,
   PixelfedPageAdapter,
 } from "../page-adapters";
@@ -51,8 +52,8 @@ const RERENDER_DEBOUNCE_MS = 200;
  * Picked once, when the script loads at `document_idle`: what tells the clients
  * apart is markup the server writes into the document (the web client's mount
  * point, the public layout's root, Misskey's application name, PeerTube's
- * platform, Pixelfed's mount point), which is in place by then and stays for
- * the life of the document.
+ * platform, Pixelfed's mount point, NodeBB's body class and manifest link),
+ * which is in place by then and stays for the life of the document.
  */
 const pageAdapter: PageAdapter | null =
   [
@@ -61,6 +62,7 @@ const pageAdapter: PageAdapter | null =
     new MisskeyPageAdapter(),
     new PeerTubePageAdapter(),
     new PixelfedPageAdapter(),
+    new NodeBBPageAdapter(),
   ].find((adapter) => adapter.isSupportedPage()) ?? null;
 
 /**
