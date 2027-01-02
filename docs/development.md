@@ -12,6 +12,7 @@
 | `make build-release` | 公開用ビルド。`dist-release/` へ出力し、AMO に提出する zip を `web-ext-artifacts/release/` に作る | モック実装を含まない（ポップアップに `Mock` の選択肢が出ない） |
 | `make source-archive` | AMO に提出するソースコードの zip を `web-ext-artifacts/release/` に作る | `git archive` で HEAD のコミット済みファイルだけを固める。追跡中のファイルに未コミットの変更があるか、HEAD に `0.2.0` のようなタグが無いと失敗する |
 | `.github/workflows/release.yml` | `0.2.0` のようなタグの push で、公開用ビルドとソースコードの zip を AMO に提出する | 2回目以降の提出のみ。掲載ページの説明文も `amo/metadata.json` で書き換える。必要なリポジトリシークレットはファイル冒頭のコメントを参照 |
+| `amo/privacy-policy.txt` | AMO の掲載ページのプライバシーポリシーの原本 | 自動では提出されない。変更したら Developer Hub の「Manage Privacy Policy」に手で貼り付ける |
 | `make lint` | マニフェストやコードの静的検証 | `make build` と公開用ビルドを内包し、両方を lint する。公開用ビルドはタグが無くても `--allow-untagged` でバージョン `0.0.0` として作るので、提出には使えない。エラー 0 を目指す |
 | `make typecheck` | TypeScript の型チェックのみ | ビルドせず型エラーだけ確認 |
 | firefox-devtools MCP | Firefox の操作・拡張機能のインストール | Claude Code から直接操作できる |

@@ -45,6 +45,28 @@ Firefox の操作には **firefox-devtools MCP** を使う。サーバーの定�
 - エミュレーター内のポップアップは、エージェントが `adb` のタップで操作してよい。
 - ログインと認可、実アカウントでの公開操作は人間に依頼する。ユーザーがログインしている間は、画面の取得も操作もしない。
 
+### Firefox が VSCode ごと落ちる
+
+misskey.io のように描き直しの多いページで、Firefox と VSCode の接続がまとめて切れることがある（2026-12-27 に 3 回、2026-12-30 に 2 回）。
+
+仕組み（ログで確かめた事実）:
+
+- Firefox は `DISPLAY` の X11 に描くが、そのソケットは VSCode Dev Containers のサーバーが VSCode の接続経由で転送している（`/tmp/.X11-unix`）。
+- 落ちたときは、VSCode サーバーのログ（`~/.vscode-server/data/logs/<日時>/remoteagent.log`）に `The client has disconnected` か `reconnected` が残り、同じ時刻に `/tmp/.X11-unix` のソケットが作り直されている。表示先を失った Firefox はステータス 1 で終了し、MCP は `Process (pid=…) unexpectedly closed with status 1` や `Failed to read marionette port` を返す。
+- 次の MCP の呼び出しで Firefox は新しいプロファイルで起動する。拡張機能は入っていないので、入れ直す。
+
+起きた条件（実測）: 拡張機能を入れた misskey.io を開いた状態で、ポップアップを開く、重いスクリプトを流す、ページを開いた直後に操作する、のいずれか。拡張機能なしの misskey.io や、拡張機能ありの Mastodon では起きなかった。拡張機能が全投稿のボタンを約 1 秒ごとに作り直していたときに頻発し、それを直して（`c2a1750`）からは、人間がポップアップを開いても落ちなくなった。
+
+守ること:
+
+- **拡張機能がページの DOM を書き換え続けていないか、まず疑う。** 変更が元のボタンの再描画を招くと、作り直しが止まらなくなり、それがこの切断の引き金になる。描き直しが繰り返されないことはユニットテストで確かめてから実機に入れる（例: `tests/content-script-misskey.test.ts` の、待っても置いたボタンが変わらないことを見るテスト）。
+- **重いページでは、読み込み直後に続けて操作しない。** misskey.io は読み込み後しばらく Firefox の CPU 使用率が高く、`evaluate_script` もタイムアウトする。応答が戻ってから操作する。
+- **重いページでの確認が終わったら `about:blank` に移る。** 開いたままにしない。
+- **長時間の `MutationObserver` の計測など、重いスクリプトを流さない。** 必要なら時間を短く区切る。
+- **落ちたら**、上のログとソケットで切断を確かめ、進捗をユーザーに伝えてから、拡張機能を入れ直して再開する。
+
+未検証の対策: `.mcp.json` で MCP に `--headless` を渡すと、Firefox は X11 を使わなくなるので、この経路では落ちなくなるはずである。ただし人間が Firefox の画面を見られなくなり、反映には Claude Code の再起動が要る。採るかはユーザーが決める。
+
 ### コンソール出力の取得
 
 ページのコンソールを読むツールはない。`restart_firefox` で `prefs: { "devtools.console.stdout.content": true }` と `env: ["MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1"]` を指定すると、`console.log` が Firefox の stdout に流れ、`get_firefox_output` で読めるようになる。再起動でプロファイルが作り直されるため、拡張機能の再インストールが必要。

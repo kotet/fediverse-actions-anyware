@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-A Firefox extension that lets you favourite, boost, bookmark and reply to posts on Mastodon, Misskey, PeerTube and Pixelfed instances and NodeBB forums you are not signed in to, and follow accounts on Mastodon instances, with your own Mastodon account.
+A Firefox extension that lets you favourite, boost, bookmark and reply to posts on Mastodon, Misskey, PeerTube and Pixelfed instances and NodeBB forums you are not signed in to, follow accounts on Mastodon, Misskey and Pixelfed instances, and subscribe to channels on PeerTube instances, with your own Mastodon account.
 
 Found a post on another instance and want to favourite it? Normally you would have to copy its URL, open your own instance, search for it there, and act on it from there. This extension does this for you from the page you are already on.
 
@@ -12,7 +12,9 @@ Found a post on another instance and want to favourite it? Normally you would ha
 2. Open a post on a Mastodon, Misskey, PeerTube or Pixelfed instance or a NodeBB forum you are not signed in to. Its reply, boost, favourite and bookmark buttons are replaced with copies marked by a thin underline, and on desktop the star in the toolbar icon turns gold.
 3. Press a replaced button, and the action runs on your home instance. Press it again to undo.
 4. Reply opens the same post on your home instance in a new tab, where you write the reply.
-5. On a Mastodon instance you are not signed in to, the follow buttons of accounts (on profiles, in hover cards, in account lists, search results and the profile directory) are replaced the same way. Press one to follow the account from your home account; it then reads "Following", or "Requested" for a locked account that has yet to approve. Press it again to unfollow or to withdraw the request.
+5. The follow buttons of accounts (on PeerTube, the subscribe buttons of channels) are replaced the same way. Press one to follow the account from your home account; it then reads "Following", or "Requested" for a locked account that has yet to approve. Press it again to unfollow or to withdraw the request.
+
+Which buttons are replaced on which software is listed under [Works on](#works-on).
 
 The underline on a button shows its state.
 
@@ -25,12 +27,61 @@ The underline on a button shows its state.
 
 ## Works on
 
-- Post pages and timelines of the standard Mastodon web interface, and its follow buttons: on profiles, in hover cards, in account lists such as followers, in search results and in the profile directory. A follow button the page has disabled (for an account that moved, for example) is left as it is
-- The public pages Mastodon 3.x shows to visitors who are not signed in (post pages, account pages, the public timeline and hashtag pages), including the follow button of an account page. These pages have no bookmark button to begin with, so bookmarking is not available there. The public timeline and hashtag pages have no reply button either
-- Notes and timelines of the standard Misskey web interface. The reaction button becomes a heart-shaped favourite button. Misskey has no bookmark button to begin with, so bookmarking is not available there
-- Video pages of the standard PeerTube web interface. Only the like button is replaced, and it favourites the video, which PeerTube counts as a like. Videos played from a playlist are not covered
-- Post pages of the web interface Pixelfed 0.16 and later serve, including a post or a comment opened over another page. Text posts and comments have no bookmark button to begin with, so bookmarking is not available there. Posts from other servers shown on a Pixelfed instance are not covered
-- Topics of NodeBB 4 forums with the standard Harmony theme. Only the reply and upvote buttons are replaced; the upvote button favourites the post, which NodeBB counts as an upvote. NodeBB has no boost or bookmark button for them to stand in for. The reply button, which NodeBB hides from visitors, is shown. A forum can choose not to hand its posts out to other servers, and the buttons then fail
+On pages of an instance you are not signed in to, these buttons are replaced.
+
+| Software | Reply | Boost | Favourite | Bookmark | Follow |
+|----------|:-----:|:-----:|:---------:|:--------:|:------:|
+| Mastodon | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Public pages of Mastodon 3.x | ✓ | ✓ | ✓ | — | ✓ |
+| Misskey | ✓ | ✓ | ✓ | — | ✓ |
+| PeerTube | — | — | ✓ | — | ✓ |
+| Pixelfed | ✓ | ✓ | ✓ | ✓ | ✓ |
+| NodeBB | ✓ | — | ✓ | — | — |
+
+A dash marks an action the software's pages have no button for, or one not supported yet.
+
+### Reply
+
+- Mastodon, the public pages of Mastodon 3.x, Misskey, Pixelfed and NodeBB
+- Opens the same post on your home instance in a new tab
+- The public timeline and hashtag pages of Mastodon 3.x have no reply button to begin with
+- On NodeBB, the reply button, which NodeBB hides from visitors, is shown
+
+### Boost
+
+- Mastodon, the public pages of Mastodon 3.x, Misskey and Pixelfed
+- On Misskey the renote button is replaced, and on Pixelfed the share button
+
+### Favourite
+
+- Mastodon, the public pages of Mastodon 3.x, Misskey, PeerTube, Pixelfed and NodeBB
+- On Misskey, the reaction button becomes a heart-shaped favourite button
+- On PeerTube the like button of a video, and on NodeBB the upvote button of a post, is replaced and favourites it, which that software counts as a like or an upvote
+
+### Bookmark
+
+- Mastodon and Pixelfed
+- Text posts and comments on Pixelfed have no bookmark button to begin with
+
+### Follow
+
+- Mastodon: on profiles, in hover cards, in account lists such as followers, in search results and in the profile directory. A follow button the page has disabled (for an account that moved, for example) is left as it is
+- Public pages of Mastodon 3.x: on account pages
+- Misskey: on profiles and in account lists such as followers. Misskey 11 shows no follow button to visitors who are not signed in
+- Pixelfed: on profiles, beside the author of a post, in hover cards and among the members of a starter kit
+- PeerTube: the subscribe buttons of channels, on a channel's page, on a video's page, in an account's list of channels and in search results. Following a channel is what subscribing to it is. A replaced subscribe button no longer opens the menu of other ways to subscribe, such as RSS. The button on an account's page that subscribes to all of its channels is not replaced
+
+### Pages covered
+
+- Mastodon: post pages and timelines of the standard web interface
+- Public pages of Mastodon 3.x: the post pages, account pages, public timeline and hashtag pages it shows to visitors who are not signed in
+- Misskey: notes and timelines of the standard web interface
+- PeerTube: video pages of the standard web interface, and the pages listed under Follow. Videos played from a playlist are not covered
+- Pixelfed: post pages of the web interface Pixelfed 0.16 and later serve, including a post or a comment opened over another page, and the pages listed under Follow. Posts from other servers shown on a Pixelfed instance are not covered
+- NodeBB: topics of NodeBB 4 forums with the standard Harmony theme. A forum can choose not to hand its posts out to other servers, and the buttons then fail
+
+### Other
+
 - Several home accounts can be registered; the one selected in the popup is used
 - On pages of an instance you are signed in to, the extension adds nothing, because the page's own buttons already act as your account there
 - Firefox 140 or later for desktop, and Firefox 142 or later for Android

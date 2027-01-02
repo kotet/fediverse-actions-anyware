@@ -1,11 +1,13 @@
-import type { ButtonKind, ExtractedPost } from "../core";
-import type { ActionButtonReplacer, PageAdapter } from "../core";
+import type { ActionTarget, ButtonKind, ExtractedAccount, ExtractedPost } from "../core";
+import type { AccountExtractor, ActionButtonReplacer, PageAdapter } from "../core";
+import { actionTargetKey } from "../core";
 import {
   isExtensionButton,
   isSubstituteInPlace,
   restoreHostButtons,
   substituteHostButton,
 } from "./host-button-substitution";
+import { extractPixelfedAccounts, setPixelfedFollowButtonActive } from "./pixelfed-account-follow";
 
 /**
  * Selects the mount point Pixelfed's server writes into the body of every page of
@@ -123,7 +125,8 @@ function currentPostUrl(): string | null {
 
 /** What a substitute was made from, for {@link PixelfedPageAdapter}. */
 interface SubstituteOrigin {
-  readonly postUrl: string;
+  /** The {@link actionTargetKey} of the post or account it was made for. */
+  readonly target: string;
   readonly kind: ButtonKind;
 }
 
@@ -137,15 +140,22 @@ interface SubstituteOrigin {
  * open (a profile, a hashtag) show posts as a grid of pictures without action
  * buttons.
  *
+ * Also extracts the accounts the client offers to follow (see
+ * {@link extractPixelfedAccounts}), whose follow buttons are substituted the
+ * same way.
+ *
  * Written against the sources of Pixelfed's `dev` branch, and checked on
  * pixelfed.social (0.16.0-beta.1).
  */
-export class PixelfedPageAdapter implements PageAdapter, ActionButtonReplacer {
+export class PixelfedPageAdapter
+  implements PageAdapter, ActionButtonReplacer, AccountExtractor
+{
   /**
-   * The post and kind each substitute was made for. Kept because the client
-   * keeps the action bar, and the buttons in it, when it moves to another post
-   * of the same layout, so a substitute still in place may stand for a post no
-   * longer shown.
+   * The post or account, and the kind, each substitute was made for. Kept
+   * because the client keeps the action bar, and the buttons in it, when it
+   * moves to another post of the same layout, so a substitute still in place may
+   * stand for a post no longer shown. The same goes for the profile header when
+   * it moves to another profile.
    */
   private readonly substituteOrigins = new WeakMap<HTMLElement, SubstituteOrigin>();
 
@@ -180,7 +190,13 @@ export class PixelfedPageAdapter implements PageAdapter, ActionButtonReplacer {
     return [{ postUrl, existingButtons, insertionTarget: actionBar }];
   }
 
-  replaceActionButton(post: ExtractedPost, kind: ButtonKind): HTMLElement | null {
+  extractAccounts(): ExtractedAccount[] {
+    const app = document.querySelector(APP_SELECTOR);
+    const domain = app instanceof HTMLElement ? app.dataset.domain : undefined;
+    return extractPixelfedAccounts(domain || location.host);
+  }
+
+  replaceActionButton(post: ActionTarget, kind: ButtonKind): HTMLElement | null {
     const original = post.existingButtons[kind];
     if (original === undefined) return null;
     const substitute = substituteHostButton(original, kind, (copy) => {
@@ -190,28 +206,33 @@ export class PixelfedPageAdapter implements PageAdapter, ActionButtonReplacer {
       showActive(copy, kind, false);
     });
     if (substitute !== null) {
-      this.substituteOrigins.set(substitute, { postUrl: post.postUrl, kind });
+      this.substituteOrigins.set(substitute, { target: actionTargetKey(post), kind });
     }
     return substitute;
   }
 
-  /** Gives the button the colour and icon Pixelfed gives an action in effect. */
+  /**
+   * Gives the button the colour and icon Pixelfed gives an action in effect, or
+   * the look of a followed account's follow button.
+   */
   setActionButtonActive(button: HTMLElement, active: boolean): void {
     const origin = this.substituteOrigins.get(button);
     if (origin !== undefined) showActive(button, origin.kind, active);
   }
 
   /**
-   * Also requires the page to show the post the substitute was made for: moving
-   * to another post changes the location without replacing the button.
+   * Also requires the page to show the post or account the substitute was made
+   * for: moving to another post changes the location without replacing the
+   * button, and moving to another profile changes the header without replacing
+   * it.
    */
-  isSubstituteInPlace(post: ExtractedPost, kind: ButtonKind, button: HTMLElement): boolean {
+  isSubstituteInPlace(post: ActionTarget, kind: ButtonKind, button: HTMLElement): boolean {
     const original = post.existingButtons[kind];
     if (original === undefined || !isSubstituteInPlace(original, button)) return false;
-    return this.substituteOrigins.get(button)?.postUrl === post.postUrl;
+    return this.substituteOrigins.get(button)?.target === actionTargetKey(post);
   }
 
-  restoreActionButtons(post: ExtractedPost): void {
+  restoreActionButtons(post: ActionTarget): void {
     restoreHostButtons(post);
   }
 }
@@ -264,6 +285,10 @@ function findHostButton(root: ParentNode, selector: string): HTMLElement | null 
 }
 
 function showActive(button: HTMLElement, kind: ButtonKind, active: boolean): void {
+  if (kind === "follow") {
+    setPixelfedFollowButtonActive(button, active);
+    return;
+  }
   const activeClass = ACTIVE_CLASSES[kind];
   if (activeClass !== undefined) button.classList.toggle(activeClass, active);
   if (kind === "favourite" || kind === "bookmark") {
